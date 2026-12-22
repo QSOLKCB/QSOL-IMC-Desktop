@@ -2,7 +2,7 @@
 
 ## Goal
 
-Prevent one Ubuntu login session from running multiple independent QSOL ChatGPT runtimes that each hold effectful machine authority or independently consume the same brokered OpenAI credential.
+Prevent one Ubuntu login session from running multiple independent QSOL-IMC Desktop runtimes that each hold effectful machine authority or independently consume the same brokered OpenAI credential.
 
 This is a local anti-sharing and authority-integrity control. It does **not** claim that a valid OpenAI credential can be classified as legitimate, stolen, resold, or otherwise by inspecting the credential bytes.
 

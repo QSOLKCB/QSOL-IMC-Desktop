@@ -2,7 +2,7 @@
 
 ## Clean-room origin
 
-`QSOLKCB/ChatGPT` is an independent implementation. The project was conceived after discussing the general idea of Linux AI desktop wrappers and agent-controlled workstations, but no source code from Noi, `lencx/ChatGPT`, or another desktop AI wrapper is copied, translated, mechanically reproduced, or used as an implementation base.
+`QSOLKCB/QSOL-IMC-Desktop` is an independent implementation. The project was conceived after discussing the general idea of Linux AI desktop wrappers and agent-controlled workstations, but no source code from Noi, `lencx/ChatGPT`, or another desktop AI wrapper is copied, translated, mechanically reproduced, or used as an implementation base.
 
 The architecture is independently defined around general concepts:
 - capability-based security;

@@ -1,4 +1,38 @@
-# ROADMAP
+# QSOL-IMC Desktop roadmap
+
+## QID-000 — The Convergence
+
+This foundation brings four research methods into an isolated desktop lab.
+The [acceptance contract](docs/QID-000.md) defines the synthetic workload, reference
+comparison and boundaries for promotion into the workstation.
+
+- [x] Update the identity, SVG banner, build instructions and compatibility notes.
+- [x] Document how OPT, INVARIANT, QSOL-CONTEXT and JARVIS inform the desktop.
+- [x] Implement the GTK4 Observer and Replay views with simulated revocation.
+- [x] Add a pinned 1,000-observation replay, negative control and paired resource benchmark.
+- [x] Assess the Codex App Server protocol and record the provider decision.
+- [ ] Record a native Ubuntu 26.04 GNOME Wayland playthrough and target-machine measurements.
+
+## Mission sequence
+
+The mission IDs group deliverables. The numbered phases below specify authority
+requirements for each live capability. Lab simulations can precede those capabilities.
+
+| Mission | Deliverable and exit condition | Phases |
+|---|---|---|
+| QID-001 · The Authority | Stop running workers, expire grants and replay evidence offline | 1 |
+| QID-002 · The Desktop | Connect the GTK4 shell to read-only runtime status and receipts through one authority instance | 0, 1 |
+| QID-003 · First Contact | Verify keyring and network boundaries before a bounded OpenAI request | 1, 2 |
+| QID-004 · The Observer | Qualify local redaction against fresh output and measure real capture costs | 2, 3 |
+| QID-005 · The Ghost | Preview proposed actions against fixtures with zero OS input | 3, 4 |
+| QID-006 · The Hand | Verify explicit input grants and emergency stop in an isolated desktop | 1, 4 |
+| QID-007 · The Operator | Bound and interrupt an observe, act and verify loop | 4, 9 |
+| QID-008 · The Workbench | Validate structured adapters in isolated workspaces | 5, 6 |
+| QID-009 · The Archive | Add scoped local history, selective retrieval and export | 1, 5 |
+| QID-010 · The Voice | Grant and revoke microphone and playback separately | 7 |
+| QID-011 · The Director | Verify recording workflows independently of streaming | 0B, 8 |
+| QID-012 · The Invariant | Compare optimisations against reference traces on target hardware | 9, 10 |
+| QID-013 · The Release | Qualify native packages, dependency inventory and release evidence | 10 |
 
 The roadmap is ordered by **authority risk**, not demo appeal.
 
@@ -56,7 +90,7 @@ The roadmap is ordered by **authority risk**, not demo appeal.
 - [ ] Add policy profiles: observe-only, developer, media, custom.
 - [ ] Add deny-by-default network namespace/policy enforcement.
 - [ ] Add signed/nonce/session-bound approvals with expiry.
-- [ ] Make TUI revoke-all state authoritative in runtime, not just visual state.
+- [ ] Make desktop and TUI revoke-all state authoritative in runtime, not just visual state.
 
 ### Phase 1 gate
 
@@ -172,7 +206,7 @@ OpenAI never talks directly to OS input APIs. Every effect passes through the Ru
 
 ## Phase 7 — Audio and voice broker
 
-Goal: let ChatGPT hear and speak without collapsing microphone, playback, recording, and broadcast authority into one permission.
+Goal: let the assistant hear and speak without collapsing microphone, playback, recording, and broadcast authority into one permission.
 
 - [ ] Add PipeWire audio backend abstraction.
 - [ ] Add `audio.mic.observe` with explicit, revocable microphone authority.
@@ -191,7 +225,7 @@ Microphone permission does not imply recording permission. Speaking permission d
 
 ## Phase 8 — OBS conversational recording / AI co-host
 
-Goal: allow ChatGPT to join a user-authorized OBS recording as a voice participant while preserving separate audio tracks and OBS authority boundaries.
+Goal: allow the assistant to join a user-authorized OBS recording as a voice participant while preserving separate audio tracks and OBS authority boundaries.
 
 - [ ] Route assistant voice into a dedicated OBS audio input.
 - [ ] Route user microphone separately from assistant voice.
@@ -206,7 +240,7 @@ Goal: allow ChatGPT to join a user-authorized OBS recording as a voice participa
 
 ## Phase 9 — OpenAI conversational workstation
 
-Goal: combine bounded voice, vision, structured application control, and computer use behind one authority daemon rather than multiple independent ChatGPT processes.
+Goal: combine bounded voice, vision, structured application control, and computer use behind one authority daemon rather than multiple independent assistant processes.
 
 - [ ] Bounded OpenAI observe/decide/act loop.
 - [ ] Synchronize voice-session, ScreenCast, OBS, and input capability state.

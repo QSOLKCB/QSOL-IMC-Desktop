@@ -2,10 +2,10 @@
 
 ## Identity
 
-Project: `QSOLKCB/ChatGPT`
+Project: `QSOLKCB/QSOL-IMC-Desktop`
 Purpose: Ubuntu 26.04 LTS / GNOME / Wayland OpenAI workstation, capability broker, and human authority console.
 Trusted implementation language: Rust.
-Human control plane: Ratatui TUI.
+Human interfaces: Ratatui console and a separate GTK4 simulation (lab/desktop.py).
 Model/provider boundary: **OpenAI only**.
 Official API origin: `https://api.openai.com`.
 License: Apache-2.0.
@@ -74,7 +74,7 @@ Duplicate/stale lock => fail closed. Simulated/denied actions do not require eff
 - receipt v5 stores a frame-chain hash + bounded video/source geometry metadata;
 - no raw pixels, source titles, node IDs, FDs, restore tokens, or portal paths in receipts.
 
-PR #4 MUST NOT forward raw frames to OpenAI. Forwarding requires later redaction, Secret Service credential, bounded official image request, and `api.openai.com` egress gates.
+Desktop MUST NOT forward raw frames to OpenAI. Forwarding requires later redaction, Secret Service credential, bounded official image request, and `api.openai.com` egress gates.
 
 ## Receipt versions
 
@@ -127,3 +127,11 @@ Microphone permission never implies recording. Local recording never implies pub
 6. README prose.
 
 On disagreement, fail closed and repair the inconsistency.
+
+## QID-000 lab
+
+Run `uv run --offline --no-project python -m unittest discover -s lab` and
+`uv run --offline --no-project python lab/replay.py`. The GTK4 lab uses the
+system Python GI bindings. The lab has no execution or approval channel.
+Keep wire identifiers, schema IDs, binary name and authority lock compatible.
+See [the convergence contract](docs/QID-000.md).

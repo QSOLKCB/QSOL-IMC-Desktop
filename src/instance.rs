@@ -58,7 +58,7 @@ pub enum InstanceError {
     UnexpectedRuntimeDirectory,
     #[error("runtime directory ownership or permissions are unsafe")]
     UnsafeRuntimeDirectory,
-    #[error("another authority-bearing QSOL ChatGPT instance is already running, or a stale fail-closed lock remains")]
+    #[error("another authority-bearing QSOL-IMC Desktop instance is already running, or a stale fail-closed lock remains")]
     AlreadyRunning,
     #[error("failed to create the authority-instance lock")]
     LockCreateFailed,

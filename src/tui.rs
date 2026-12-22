@@ -55,20 +55,20 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> io::Resu
                 ])
                 .split(frame.area());
 
-            let title = Paragraph::new("QSOL ChatGPT | Rust authority console")
+            let title = Paragraph::new("QSOL-IMC Desktop | Rust authority console")
                 .block(Block::default().borders(Borders::ALL));
             frame.render_widget(title, chunks[0]);
 
-            let mode = if state.revoked { "REVOKED" } else { "READY" };
+            let mode = if state.revoked { "REVOKED (simulation only)" } else { "READY" };
             let body = format!(
-                "CAPABILITY != AUTHORITY\n\nStatus: {mode}\n\nDesktop observation\n  screen.capture    one-shot / portal mediated\n  screen.observe    approval required / bounded ScreenCast\n  raw frames        local-only; no OpenAI forwarding yet\n\nDefault authority\n  filesystem.read   observe-only\n  shell.exec        approval required\n  filesystem.write  approval required\n  input.*           approval required\n  app.launch        approval required\n\nOBS structured broker\n  obs.* reads       loopback-only read\n  scene/record      approval required\n  stream.stop       approval required\n  stream.start      DENIED pending stronger approval\n\nGeneral network     denied / not brokered\nCredentials         opaque handles only\n\nSecrets and raw screen frames are never stored in receipts, logs, or TUI state."
+                "CAPABILITY != AUTHORITY\n\nStatus: {mode}\n\nDesktop observation\n  screen.capture    one-shot / portal mediated\n  screen.observe    approval required / bounded ScreenCast\n  raw frames        local-only; no OpenAI forwarding yet\n\nPolicy preview (some executors pending)\n  filesystem.read   observe-only\n  shell.exec        approval required\n  filesystem.write  approval required\n  input.*           approval required\n  app.launch        approval required\n\nOBS structured broker\n  obs.* reads       loopback-only read\n  scene/record      approval required\n  stream.stop       approval required\n  stream.start      DENIED pending stronger approval\n\nNetwork isolation   pending\nCredentials         opaque handles only\n\nSecrets and raw screen frames are never stored in receipts, logs, or TUI state."
             );
             let panel = Paragraph::new(body)
                 .wrap(Wrap { trim: false })
                 .block(Block::default().title("Authority").borders(Borders::ALL));
             frame.render_widget(panel, chunks[1]);
 
-            let footer = Paragraph::new("q: quit    x: emergency revoke-all")
+            let footer = Paragraph::new("q: quit    x: simulate revocation (console only)")
                 .block(Block::default().borders(Borders::ALL));
             frame.render_widget(footer, chunks[2]);
         })?;

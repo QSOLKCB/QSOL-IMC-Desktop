@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="340" viewBox="0 0 1440 340" role="img" aria-labelledby="title desc">
+  <title id="title">QSOL-IMC Desktop</title>
+  <desc id="desc">Four coloured signals converge on a terminal surrounded by the Rust authority boundary. QID-000, The Convergence.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".32">
+      <stop stop-color="#091019"/><stop offset=".62" stop-color="#102333"/><stop offset="1" stop-color="#07111a"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#30e4ce" stop-opacity=".2"/><stop offset="1" stop-color="#30e4ce" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#89cad9" opacity=".22"/>
+    </pattern>
+    <path id="outer" d="M810 42h110l90 90h67"/>
+    <path id="inner" d="M868 103h77l54 54h78"/>
+  </defs>
+  <rect width="1440" height="340" rx="22" fill="url(#night)"/>
+  <rect x="742" width="680" height="340" fill="url(#dots)"/>
+  <circle cx="1160" cy="170" r="170" fill="url(#halo)"/>
+  <g font-family="DejaVu Sans Mono, monospace" font-size="19" letter-spacing="2">
+    <path d="M65 57h33" stroke="#65f4d1" stroke-width="4"/>
+    <text x="115" y="64" fill="#7af3d7">QID-000   /   THE CONVERGENCE</text>
+    <text x="60" y="169" font-family="DejaVu Sans, sans-serif" font-weight="bold" letter-spacing="-3" font-size="74" fill="#f0f7fc">QSOL-IMC Desktop</text>
+    <text x="65" y="224" fill="#b9cfdf" letter-spacing=".3" font-size="26">A Linux workstation for human-directed AI</text>
+    <text x="65" y="291" fill="#75e7d3">RUST  +  GNOME  /  WAYLAND</text>
+  </g>
+  <g fill="none" stroke-width="3" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <use xlink:href="#outer" stroke="#75e7d3"/><circle cx="810" cy="42" r="6" stroke="#75e7d3"/>
+    <use xlink:href="#inner" stroke="#8fafff"/><circle cx="868" cy="103" r="6" stroke="#8fafff"/>
+    <g transform="translate(0 340) scale(1 -1)">
+      <use xlink:href="#outer" stroke="#e7b673"/><circle cx="810" cy="42" r="6" stroke="#e7b673"/>
+      <use xlink:href="#inner" stroke="#c5aaff"/><circle cx="868" cy="103" r="6" stroke="#c5aaff"/>
+    </g>
+    <g stroke="#71eed4">
+      <circle cx="1160" cy="170" r="131" stroke-dasharray="2 9" opacity=".65"/>
+      <path d="M1080 82a119 119 0 1 1 0 176" opacity=".56"/>
+      <rect x="1077" y="108" width="166" height="124" rx="18" fill="#091925"/>
+      <path d="M1078 137h164M1141 246h38M1123 251h74"/>
+      <path stroke-width="5" d="M1094 123h5m6 0h5m6 0h5M1114 160l22 20-22 20m37-2h41"/>
+      <path d="M1295 170h85m-220-143v15m0 256v15" opacity=".5"/>
+      <circle cx="1380" cy="170" r="5" fill="#71eed4"/>
+    </g>
+  </g>
+</svg>

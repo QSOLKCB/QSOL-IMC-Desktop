@@ -1,144 +1,104 @@
-# ChatGPT
+![QSOL-IMC Desktop — QID-000 · The Convergence](assets/qsol-imc-desktop.svg)
 
-A clean-room, **Ubuntu 26.04 LTS / GNOME / Wayland** workstation for giving OpenAI models controlled, inspectable access to local computer capabilities.
+# QSOL-IMC Desktop
 
-> **Independent community project.** Not affiliated with or endorsed by OpenAI. ChatGPT is a trademark of OpenAI.
+A Linux workstation for human-directed AI, built for **Ubuntu 26.04 LTS, GNOME and Wayland**.
+The Rust runtime checks proposed actions against local policy. A separate GTK4 lab lets
+you explore when work can be reused without exposing stale information.
 
-## Prime invariant
+[Roadmap](ROADMAP.md) · [Convergence lab](docs/QID-000.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat model](docs/THREAT_MODEL.md) · [Contributing](CONTRIBUTING.md)
 
-```text
-CAPABILITY != AUTHORITY
-```
+> **CAPABILITY != AUTHORITY**
+> A model can propose an action. The local runtime decides whether it is permitted.
+> Approval for a specific action never implies general control of the desktop.
 
-The model proposes. The local Rust runtime decides what authority exists. The human can refuse or revoke it.
+Independent QSOL-IMC project. No affiliation with or endorsement by OpenAI.
 
-## Deliberate scope
+## Try the GTK4 desktop lab
 
-- **OpenAI-only model/provider boundary**;
-- official OpenAI API origin fixed to `https://api.openai.com`;
-- Ubuntu 26.04 LTS + GNOME + Wayland first;
-- XDG Desktop Portal + PipeWire for desktop observation;
-- one authority-bearing process per Ubuntu user session;
-- OBS through its loopback WebSocket API, not GUI clicking;
-- input injection and persistent autonomous control remain later gated phases.
-
-There is no generic provider registry, arbitrary model `base_url`, Azure OpenAI adapter, Anthropic/Gemini/xAI adapter, OpenRouter adapter, Ollama/LM Studio adapter, or OpenAI-compatible third-party endpoint mode.
-
-## Architecture
-
-```text
-                         HUMAN
-                           |
-                    +------+-------+
-                    | Ratatui TUI  |
-                    | control plane|
-                    +------+-------+
-                           |
-                    grant / revoke
-                           |
-                           v
-OpenAI proposal ---> Rust authority core ---> capability broker ---> Ubuntu / OBS
-                           |                        |
-                           |                        +-> XDG Screenshot
-                           |                        +-> XDG ScreenCast -> PipeWire
-                           |                        +-> OBS loopback websocket
-                           |                        +-> bounded process executor
-                           |
-                           +-> secret broker
-                           +-> deterministic receipts
-```
-
-## Single authority instance
-
-Effectful runtime construction acquires:
-
-```text
-/run/user/<uid>/qsol-chatgpt-authority.lock
-```
-
-A second authority-bearing runtime fails closed. This does not claim to identify stolen/resold credentials from their bytes; it prevents this workstation from becoming a convenient multi-instance credential-sharing host.
-
-## Ubuntu observation
-
-### One-shot
-
-`screen.capture` uses `org.freedesktop.portal.Screenshot`, validates a bounded local PNG, records SHA-256/dimensions in receipt v4, and never serializes raw image bytes or the portal path.
-
-### Sustained
-
-`screen.observe` uses **XDG ScreenCast + PipeWire**:
-
-```text
-screen.observe
-  max_frames + max_duration_ms
-        |
-        v
- exact human approval
-        |
-        v
- XDG ScreenCast portal
-        |
- user chooses monitor/window
-        |
-        v
- PipeWire mapped buffers
-        |
- in-place frame hashing
-        |
-        v
- receipt/5
-```
-
-The action must bind:
-
-- `max_frames`: 1..=300
-- `max_duration_ms`: 500..=30000
-
-The ScreenCast broker selects one source, uses `PersistMode::DoNot`, retains no restore token, and records no raw pixels, PipeWire FD/node ID, source title, or portal object path. Frame payload is hashed in place into an order-sensitive chain.
-
-**PR #4 does not forward raw frames to OpenAI.** That remains gated behind redaction, Ubuntu Secret Service credentials, bounded official OpenAI image requests, and explicit `api.openai.com` egress.
-
-See `docs/SCREENCAST_PIPEWIRE.md`.
-
-## OBS control
-
-OBS remains loopback-only and authority-gated. Supported operations include scene/status inspection, scene switching, recording start/stop, and stream stop. `obs.stream.start` remains explicitly denied until a stronger public-broadcast approval class exists.
-
-## OpenAI credentials
-
-Live OpenAI credential use is still gated. Future credentials must:
-
-- use opaque `cred:openai.*` handles;
-- resolve through Ubuntu Secret Service / OS keyring;
-- never be ChatGPT web cookies/session tokens;
-- never arrive through argv, ambient environment variables, receipts, logs, or repository files;
-- never be redirected to a caller-configurable provider endpoint.
-
-## Build
-
-Rust **1.87+** is required. Ubuntu builds with PipeWire support also need:
+**QID-000 — The Convergence** is an offline experiment. It works without an API key,
+Rust build, screen sharing or a running model. From an Ubuntu desktop session, use
+the distribution Python so it sees the system GTK bindings.
 
 ```bash
-sudo apt install libpipewire-0.3-dev
+git clone https://github.com/QSOLKCB/QSOL-IMC-Desktop.git
+cd QSOL-IMC-Desktop
+sudo apt install python3-gi gir1.2-gtk-4.0
+/usr/bin/python3 lab/desktop.py
 ```
 
-Then:
+1. In **Observer**, hide the project name. Repeat the observation to reuse the redacted preview.
+2. Switch terminals. The displayed source must change even when the build stays the same.
+3. Revoke simulated access. The preview clears and the controls lock until a new simulation starts.
+4. Open **Replay** to check 1,000 synthetic observations and compare fresh and cached processing.
+
+The GUI has no connection to a live executor. Its controls only affect the simulation.
+The Ratatui console's `x` key also changes local display state only. Neither stops a running CLI process.
+
+## Run the lab without a display
+
+Use Python 3.10+ on Linux. With Python installed, each command also works with
+`python3` in place of `uv run --offline --no-project python`.
 
 ```bash
-git clone https://github.com/QSOLKCB/ChatGPT.git
-cd ChatGPT
+uv run --offline --no-project python -m unittest discover -s lab -v
+uv run --offline --no-project python lab/replay.py
+uv run --offline --no-project python lab/replay.py --benchmark
+```
+
+| Fixed workload | Expected result |
+|---|---:|
+| Matches against fresh output, including denials | 1,000 / 1,000 |
+| Previews built | 83 |
+| Previews reused | 867 |
+| Observations blocked | 50 |
+| Stale results in a deliberately incomplete comparison | 272 |
+
+These counts apply to structured text in the lab. Timings, memory and the cost of real
+screen processing require separate measurement. See the [experiment and integration contracts](docs/QID-000.md).
+
+## What runs today
+
+| Interface | Current boundary |
+|---|---|
+| [GTK4 lab](lab/desktop.py) | Synthetic observation, privacy changes, replay and benchmarking |
+| [Rust CLI](src/main.rs) | Policy inspection, simulation and explicitly requested execution |
+| [Ratatui](src/tui.rs) | Read-only overview of capabilities and simulated revocation |
+| [Desktop capture](docs/SCREENCAST_PIPEWIRE.md) | User-mediated XDG Screenshot and bounded ScreenCast with PipeWire |
+| [OBS](src/obs/) | Typed loopback requests for inspection, scene changes, recording and stream stop. Broadcast start is denied |
+| [OpenAI](docs/OPENAI_ONLY.md) | Fixed API origin and credential-handle contracts. Live credentials and model requests remain disabled |
+
+Keyboard and mouse injection, microphone access, autonomous loops, a live chat client
+and full process containment are future work. **Do not run untrusted commands with
+`--execute`.** Shell time, output and network controls remain open in Phase 1.
+
+## Build the Rust runtime
+
+The crate declares Rust 1.87 or newer. Use a current stable toolchain with
+Clippy and rustfmt, a C build toolchain and Ubuntu's PipeWire development headers.
+
+```bash
+sudo apt install build-essential pkg-config libclang-dev libpipewire-0.3-dev
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-targets --all-features
-```
-
-Launch the TUI:
-
-```bash
 cargo run -- tui
 ```
 
-One-shot screenshot:
+Run a simulation first. The approval binds the exact frame and time limits.
+Omitting `--execute` keeps the desktop untouched.
+
+```bash
+cargo run -- run \
+  '{"schema_version":"qsol-chatgpt-proposal/1","kind":"screen.observe","args":{"max_frames":60,"max_duration_ms":5000}}' \
+  --approve
+```
+
+<details>
+<summary>Opt in to real observation on GNOME Wayland</summary>
+
+For one screenshot, the XDG Screenshot portal provides a local PNG.
+The broker validates it and records its hash, size and dimensions in receipt v4.
 
 ```bash
 cargo run -- run \
@@ -146,7 +106,9 @@ cargo run -- run \
   --execute
 ```
 
-Bounded sustained observation:
+For sustained observation, select one window or monitor through the portal.
+The allowed range is 1–300 frames and 500–30,000 milliseconds. The session uses
+`PersistMode::DoNot` and retains no restore token.
 
 ```bash
 cargo run -- run \
@@ -154,40 +116,22 @@ cargo run -- run \
   --approve --execute
 ```
 
-The desktop may present normal portal permission/source-selection UI. The project does not bypass it.
+The observer hashes mapped frames in order. Receipt v5 excludes raw pixels, titles,
+portal paths, PipeWire descriptors and node IDs. Desktop images stay local.
+The experiment never suppresses frames in this live audit chain.
 
-## Repository map
+</details>
 
-```text
-src/contracts.rs       normalized authority contracts
-src/instance.rs        single authority-instance guard
-src/openai.rs          OpenAI-only provider configuration boundary
-src/desktop.rs         one-shot XDG Screenshot broker
-src/screencast.rs      bounded XDG ScreenCast + PipeWire observer
-src/obs/               bounded OBS loopback broker
-src/policy.rs          default-deny authority decisions
-src/runtime.rs         approval + execution lifecycle
-src/receipts.rs        v2 process, v3 OBS, v4 screenshot, v5 ScreenCast receipts
-src/secrets.rs         zeroizing secret primitives
-src/tui.rs             human authority console
-schemas/               language-neutral machine contracts
-docs/                  security/architecture/platform decisions
-```
+## Compatibility and trust
 
-## Current limits
+The original `qsol-chatgpt` crate and command, JSON schema IDs, proposal and receipt
+versions remain stable. The [per-user lock](docs/INSTANCE_AUTHORITY.md) stays at
+`/run/user/<uid>/qsol-chatgpt-authority.lock` so older and newer builds cannot each
+take a separate execution lease.
 
-This is not yet a production autonomous computer-use system. In particular:
+OpenAI is the sole permitted model provider. The origin is fixed to
+`https://api.openai.com`. Future credentials require opaque `cred:openai.*` handles
+and OS secret storage. Browser sessions, raw keys in arguments or environment
+variables, and alternate model hosts are outside the [credential contract](docs/SECRETS.md).
 
-- no keyboard/mouse injection;
-- no persistent autonomous observe/act loop;
-- no live OpenAI API credential broker;
-- no raw screenshot/ScreenCast forwarding to OpenAI;
-- no microphone/voice broker yet;
-- no stable GNOME/Wayland global window enumeration or active-window implementation;
-- no comprehensive shell network namespace containment yet.
-
-See `ROADMAP.md` for the authority gates and planned voice + OBS co-host stages.
-
-## License
-
-Apache-2.0. See `LICENSE`.
+[Apache-2.0](LICENSE) · [Clean-room provenance](docs/PROVENANCE.md) · [Security](SECURITY.md)

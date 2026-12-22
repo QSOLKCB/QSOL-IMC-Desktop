@@ -12,7 +12,7 @@ use zeroize::Zeroize;
 const MAX_OBS_PASSWORD_BYTES: usize = 4096;
 
 #[derive(Parser)]
-#[command(name = "qsol-chatgpt", version, about = "Linux-native OpenAI capability broker")]
+#[command(name = "qsol-chatgpt", version, about = "QSOL-IMC Desktop capability broker")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
