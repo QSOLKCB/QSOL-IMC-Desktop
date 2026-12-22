@@ -139,6 +139,7 @@ impl ProposedAction {
         if self.requested_by.chars().count() > MAX_REQUESTER_CHARS {
             return Err(ContractError::RequesterTooLong);
         }
+        crate::input::validate(&self)?;
         reject_secret_keys_in_map(&self.args)?;
 
         let mut credential_handles = self

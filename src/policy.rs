@@ -236,11 +236,15 @@ fn shell_policy(action: &Action) -> PolicyDecision {
         }
     }
 
-    if action.args().len() != 1 || !action.credential_handles().is_empty()
+    if action.args().len() != 1
+        || !action.credential_handles().is_empty()
         || strings.iter().any(|s| s.contains('\0'))
         || crate::executor::program(&strings).is_none()
     {
-        return deny("worker_not_allowed", "only approved isolated worker forms are available");
+        return deny(
+            "worker_not_allowed",
+            "only approved isolated worker forms are available",
+        );
     }
 
     PolicyDecision {

@@ -13,6 +13,15 @@ class WindowTest(unittest.TestCase):
         window = Desktop(app)
         self.addCleanup(window.destroy)
         window.present()
+        with patch("desktop.request_stop") as signal:
+            window.stack.set_visible_child_name("authority")
+            window.stop_button.emit("clicked")
+            signal.assert_called_once_with()
+            self.assertIn("requested", window.stop_status.get_text())
+            signal.side_effect = OSError
+            window.stop_button.emit("clicked")
+            self.assertIn("failed", window.stop_status.get_text())
+        window.stack.set_visible_child_name("observer")
         self.assertIn("Foundry", window.output.get_text())
         window.buttons["privacy"].emit("clicked")
         self.assertNotIn("Foundry", window.output.get_text())

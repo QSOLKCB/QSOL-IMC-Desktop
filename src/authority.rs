@@ -18,7 +18,7 @@ use crate::policy::{self, Disposition};
 const MARKER: &str = "qsol-imc-desktop.revoked";
 const MAX_TTL: Duration = Duration::from_secs(60);
 
-#[derive(Clone, Copy, Debug, Default, serde::Deserialize, serde::Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, clap::ValueEnum, serde::Deserialize, serde::Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Profile {
     #[default]
@@ -64,14 +64,25 @@ impl Scope {
 fn known(kind: &str) -> bool {
     matches!(
         kind,
-        "screen.capture" | "screen.observe" | "shell.exec" | "obs.version.get"
-        | "obs.scene.list" | "obs.scene.current" | "obs.scene.set" | "obs.record.start"
-        | "obs.record.stop" | "obs.record.status" | "obs.stream.stop" | "obs.stream.status"
+        "screen.capture"
+            | "screen.observe"
+            | "shell.exec"
+            | "obs.version.get"
+            | "obs.scene.list"
+            | "obs.scene.current"
+            | "obs.scene.set"
+            | "obs.record.start"
+            | "obs.record.stop"
+            | "obs.record.status"
+            | "obs.stream.stop"
+            | "obs.stream.status"
     )
 }
 
 fn marker() -> io::Result<PathBuf> {
-    validated_runtime_directory().map(|p| p.join(MARKER)).map_err(io::Error::other)
+    validated_runtime_directory()
+        .map(|p| p.join(MARKER))
+        .map_err(io::Error::other)
 }
 
 fn blocked(path: &Path) -> bool {
@@ -83,7 +94,12 @@ pub fn is_revoked() -> io::Result<bool> {
 }
 
 pub fn revoke_all() -> io::Result<()> {
-    match OpenOptions::new().create_new(true).write(true).mode(0o600).open(marker()?) {
+    match OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(marker()?)
+    {
         Ok(_) => Ok(()),
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
         Err(e) => Err(e),
@@ -104,7 +120,10 @@ pub(crate) struct Stop {
 
 impl Stop {
     pub(crate) fn live(dir: &Path) -> Self {
-        Self { path: Some(dir.join(MARKER)), ..Self::default() }
+        Self {
+            path: Some(dir.join(MARKER)),
+            ..Self::default()
+        }
     }
 
     pub(crate) fn revoke(&self) {
@@ -146,7 +165,8 @@ pub(crate) struct Session {
 impl Session {
     pub(crate) fn new(scope: Scope) -> Result<Self, InstanceError> {
         let mut key = Zeroizing::new([0u8; 32]);
-        File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut *key))
+        File::open("/dev/urandom")
+            .and_then(|mut f| f.read_exact(&mut *key))
             .map_err(|_| InstanceError::SessionUnavailable)?;
         Ok(Self {
             id: format!("{:x}", Sha256::digest(key.as_slice())),
@@ -169,18 +189,34 @@ impl Session {
     }
 
     pub(crate) fn issue(&self, action: &Action, ttl: Duration) -> Result<Grant, ContractError> {
-        if ttl.as_millis() == 0 || ttl > MAX_TTL || !self.scope.permits(action)
+        if ttl.as_millis() == 0
+            || ttl > MAX_TTL
+            || !self.scope.permits(action)
             || policy::evaluate(action).disposition != Disposition::ApprovalRequired
         {
             return Err(ContractError::InvalidInput);
         }
         let until_ms = u64::try_from((self.start.elapsed() + ttl).as_millis())
             .map_err(|_| ContractError::AuthorityUnavailable)?;
-        let nonce = self.serial.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
-            n.checked_add(1).filter(|&v| v < u64::MAX)
-        }).map_err(|_| ContractError::AuthorityUnavailable)? + 1;
-        let tag = self.mac(action, nonce, until_ms)?.finalize().into_bytes().into();
-        Ok(Grant { nonce, until_ms, tag })
+        let nonce = loop {
+            let current = self.serial.load(Ordering::SeqCst);
+            if current >= u64::MAX - 1 {
+                return Err(ContractError::AuthorityUnavailable);
+            }
+            if self.serial.compare_exchange(current, current + 1, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
+                break current + 1;
+            }
+        };
+        let tag = self
+            .mac(action, nonce, until_ms)?
+            .finalize()
+            .into_bytes()
+            .into();
+        Ok(Grant {
+            nonce,
+            until_ms,
+            tag,
+        })
     }
 
     pub(crate) fn consume(&self, action: &Action, grant: &Grant) -> bool {
@@ -189,8 +225,93 @@ impl Session {
         };
         mac.verify_slice(&grant.tag).is_ok()
             && self.start.elapsed().as_millis() < u128::from(grant.until_ms)
-            && self.serial.compare_exchange(
-                grant.nonce, grant.nonce + 1, Ordering::SeqCst, Ordering::SeqCst
-            ).is_ok()
+            && self
+                .serial
+                .compare_exchange(
+                    grant.nonce,
+                    grant.nonce + 1,
+                    Ordering::SeqCst,
+                    Ordering::SeqCst,
+                )
+                .is_ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::error::Error;
+
+    fn action(text: &str) -> Result<Action, ContractError> {
+        crate::input::parse(&format!(r#"{{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{{"argv":["printf","{text}"]}}}}"#))
+    }
+
+    fn session() -> Result<Session, Box<dyn Error>> {
+        Ok(Session::new(Scope::new(Profile::Developer, vec![])?)?)
+    }
+
+    #[test]
+    fn binding_supersession_tamper_and_expiry() -> Result<(), Box<dyn Error>> {
+        let mut issuer = session()?;
+        let a = action("first")?;
+        let b = action("second")?;
+        assert!(issuer.issue(&a, Duration::ZERO).is_err());
+        assert!(issuer.issue(&a, Duration::from_secs(61)).is_err());
+        let old = issuer.issue(&a, MAX_TTL)?;
+        let mut current = issuer.issue(&a, MAX_TTL)?;
+        assert!(!issuer.consume(&a, &old));
+        assert!(!issuer.consume(&b, &current));
+        let other = session()?;
+        let _same_nonce = other.issue(&a, MAX_TTL)?;
+        assert!(!other.consume(&a, &current));
+        current.until_ms += 1;
+        assert!(!issuer.consume(&a, &current));
+        current.until_ms -= 1;
+        assert!(issuer.consume(&a, &current));
+        assert!(!issuer.consume(&a, &current));
+        let expired = issuer.issue(&a, Duration::from_millis(1))?;
+        issuer.start -= Duration::from_secs(1);
+        assert!(!issuer.consume(&a, &expired));
+        Ok(())
+    }
+
+    #[test]
+    fn simultaneous_consumers_get_one_winner() -> Result<(), Box<dyn Error>> {
+        let issuer = session()?;
+        let a = action("race")?;
+        let grant = issuer.issue(&a, MAX_TTL)?;
+        let successes = std::thread::scope(|scope| {
+            (0..8).map(|_| scope.spawn(|| issuer.consume(&a, &grant)))
+                .collect::<Vec<_>>().into_iter().map(|worker| worker.join())
+                .filter(|result| matches!(result, Ok(true))).count()
+        });
+        assert_eq!(successes, 1);
+        Ok(())
+    }
+
+    #[test]
+    fn thousand_one_use_grants() -> Result<(), Box<dyn Error>> {
+        let issuer = session()?;
+        let wrong = action("wrong")?;
+        for i in 0..1000 {
+            let a = action(&i.to_string())?;
+            let grant = issuer.issue(&a, MAX_TTL)?;
+            assert!(!issuer.consume(&wrong, &grant));
+            assert!(issuer.consume(&a, &grant));
+            assert!(!issuer.consume(&a, &grant));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn profiles_are_restrictive() -> Result<(), Box<dyn Error>> {
+        let a = action("one")?;
+        assert!(!Scope::default().permits(&a));
+        assert!(!Scope::new(Profile::Media, vec![])?.permits(&a));
+        assert!(Scope::new(Profile::Custom, vec!["shell.exec".into()])?.permits(&a));
+        assert!(Scope::new(Profile::Custom, vec![]).is_err());
+        assert!(Scope::new(Profile::Custom, vec!["obs.stream.start".into()]).is_err());
+        assert!(Scope::new(Profile::ObserveOnly, vec!["shell.exec".into()]).is_err());
+        Ok(())
     }
 }

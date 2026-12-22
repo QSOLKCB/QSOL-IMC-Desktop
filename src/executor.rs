@@ -36,7 +36,9 @@ pub(crate) fn program(argv: &[&str]) -> Option<&'static str> {
 fn trusted(path: &str) -> io::Result<File> {
     let file = File::open(path)?;
     let metadata = file.metadata()?;
-    if !metadata.is_file() || metadata.uid() != 0 || metadata.mode() & 0o6022 != 0
+    if !metadata.is_file()
+        || metadata.uid() != 0
+        || metadata.mode() & 0o6022 != 0
         || fs::canonicalize(path)? != std::path::Path::new(path)
     {
         return Err(io::Error::other("untrusted executable"));
@@ -45,13 +47,18 @@ fn trusted(path: &str) -> io::Result<File> {
 }
 
 pub(crate) fn execute(
-    action: &Action, stop: &Stop, executable: &mut Option<String>,
+    action: &Action,
+    stop: &Stop,
+    executable: &mut Option<String>,
 ) -> Result<ExecutionEvidence, &'static str> {
     let unavailable = "sandbox_unavailable";
     if action.kind() != "shell.exec" || !action.credential_handles().is_empty() {
         return Err("invalid_worker");
     }
-    let argv = action.args().get("argv").and_then(Value::as_array)
+    let argv = action
+        .args()
+        .get("argv")
+        .and_then(Value::as_array)
         .and_then(|a| a.iter().map(Value::as_str).collect::<Option<Vec<_>>>())
         .ok_or("invalid_argv")?;
     let path = program(&argv).ok_or("invalid_argv")?;
@@ -62,13 +69,41 @@ pub(crate) fn execute(
     *executable = Some(format!("{:x}", hash.finalize()));
 
     let mut command = Command::new(SANDBOX);
-    command.env_clear().current_dir("/").args([
-        "--die-with-parent", "--new-session", "--unshare-all", "--cap-drop", "ALL",
-        "--ro-bind", "/usr/lib", "/usr/lib", "--symlink", "usr/lib", "/lib",
-        "--ro-bind-try", "/usr/lib64", "/usr/lib64", "--symlink", "usr/lib64", "/lib64",
-        "--ro-bind", path, "/worker", "--dir", "/work", "--chdir", "/work",
-        "--setenv", "LC_ALL", "C", "--", "/worker",
-    ]).args(&argv[1..]);
+    command
+        .env_clear()
+        .current_dir("/")
+        .args([
+            "--die-with-parent",
+            "--new-session",
+            "--unshare-all",
+            "--cap-drop",
+            "ALL",
+            "--ro-bind",
+            "/usr/lib",
+            "/usr/lib",
+            "--symlink",
+            "usr/lib",
+            "/lib",
+            "--ro-bind-try",
+            "/usr/lib64",
+            "/usr/lib64",
+            "--symlink",
+            "usr/lib64",
+            "/lib64",
+            "--ro-bind",
+            path,
+            "/worker",
+            "--dir",
+            "/work",
+            "--chdir",
+            "/work",
+            "--setenv",
+            "LC_ALL",
+            "C",
+            "--",
+            "/worker",
+        ])
+        .args(&argv[1..]);
     supervise(command, stop, TIMEOUT)
 }
 
@@ -120,15 +155,25 @@ fn pipe() -> Result<(UnixStream, Stdio), &'static str> {
     Ok((reader, Stdio::from(OwnedFd::from(writer))))
 }
 
-fn supervise(mut command: Command, stop: &Stop, timeout: Duration) -> Result<ExecutionEvidence, &'static str> {
+fn supervise(
+    mut command: Command,
+    stop: &Stop,
+    timeout: Duration,
+) -> Result<ExecutionEvidence, &'static str> {
     let (mut stdout, out) = pipe()?;
     let (mut stderr, err) = pipe()?;
     let deadline = Instant::now() + timeout;
     if stop.stopped() {
         return Err("revoked");
     }
-    let mut worker = Worker(command.stdin(Stdio::null()).stdout(out).stderr(err)
-        .spawn().map_err(|_| "spawn_failed")?);
+    let mut worker = Worker(
+        command
+            .stdin(Stdio::null())
+            .stdout(out)
+            .stderr(err)
+            .spawn()
+            .map_err(|_| "spawn_failed")?,
+    );
     drop(command);
     let mut out = Output::default();
     let mut err = Output::default();
@@ -173,10 +218,16 @@ mod tests {
         echo.arg("hello");
         let result = supervise(echo, &stop, TIMEOUT);
         assert_eq!(result.map(|r| r.stdout_bytes), Ok(5));
-        assert_eq!(supervise(fixture("/usr/bin/yes"), &stop, TIMEOUT), Err("output_limit"));
+        assert_eq!(
+            supervise(fixture("/usr/bin/yes"), &stop, TIMEOUT),
+            Err("output_limit")
+        );
         let mut slow = fixture("/usr/bin/sleep");
         slow.arg("10");
-        assert_eq!(supervise(slow, &stop, Duration::from_millis(30)), Err("time_limit"));
+        assert_eq!(
+            supervise(slow, &stop, Duration::from_millis(30)),
+            Err("time_limit")
+        );
     }
 
     #[test]

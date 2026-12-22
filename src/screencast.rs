@@ -187,7 +187,10 @@ fn next_frame_payload_bytes(current: u64, plane_size: usize) -> Result<u64, Scre
         .ok_or(ScreencastError::FrameBoundsExceeded)
 }
 
-pub(crate) fn observe_live(action: &Action, stop: crate::authority::Stop) -> Result<ScreencastEvidence, ScreencastError> {
+pub(crate) fn observe_live(
+    action: &Action,
+    stop: crate::authority::Stop,
+) -> Result<ScreencastEvidence, ScreencastError> {
     let bounds = ObservationBounds::from_action(action)?;
     let worker = thread::Builder::new()
         .name("qsol-xdg-screencast".to_owned())
@@ -198,7 +201,10 @@ pub(crate) fn observe_live(action: &Action, stop: crate::authority::Stop) -> Res
         .map_err(|_| ScreencastError::WorkerThreadFailed)?
 }
 
-fn observe_worker(bounds: ObservationBounds, stop: crate::authority::Stop) -> Result<ScreencastEvidence, ScreencastError> {
+fn observe_worker(
+    bounds: ObservationBounds,
+    stop: crate::authority::Stop,
+) -> Result<ScreencastEvidence, ScreencastError> {
     let runtime = Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
@@ -561,7 +567,9 @@ fn observe_pipewire(
         }
     });
     let tick = Duration::from_millis(20);
-    cancel.update_timer(Some(tick), Some(tick)).into_result()
+    cancel
+        .update_timer(Some(tick), Some(tick))
+        .into_result()
         .map_err(|_| ScreencastError::PipeWireFailed)?;
     mainloop.run();
 
