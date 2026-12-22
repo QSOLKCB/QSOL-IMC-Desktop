@@ -26,6 +26,10 @@ const FORBIDDEN_SECRET_KEY_SUFFIXES: &[&str] = &[
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ContractError {
+    #[error("proposal exceeds limits or uses unsupported input")]
+    InvalidInput,
+    #[error("authority unavailable or session journal failed")]
+    AuthorityUnavailable,
     #[error("unsupported proposal schema version")]
     UnsupportedSchema,
     #[error("action kind must not be empty")]

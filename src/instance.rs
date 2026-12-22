@@ -52,6 +52,8 @@ impl Drop for AuthorityInstanceGuard {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum InstanceError {
+    #[error("cannot initialise private session or audit storage")]
+    SessionUnavailable,
     #[error("cannot determine the current Linux user id")]
     UserIdUnavailable,
     #[error("XDG_RUNTIME_DIR is not the expected /run/user/<uid> directory")]
@@ -98,7 +100,7 @@ fn current_uid() -> Result<u32, InstanceError> {
 }
 
 fn validate_runtime_directory(path: &Path, uid: u32) -> Result<(), InstanceError> {
-    let metadata = fs::metadata(path).map_err(|_| InstanceError::UnsafeRuntimeDirectory)?;
+    let metadata = fs::symlink_metadata(path).map_err(|_| InstanceError::UnsafeRuntimeDirectory)?;
     if !metadata.is_dir() || metadata.uid() != uid {
         return Err(InstanceError::UnsafeRuntimeDirectory);
     }

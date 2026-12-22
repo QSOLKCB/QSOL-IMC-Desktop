@@ -27,10 +27,11 @@ pub(super) trait ObsTransport {
 
 pub(super) struct LiveObsTransport {
     socket: WebSocket<TcpStream>,
+    stop: crate::authority::Stop,
 }
 
 impl LiveObsTransport {
-    pub(super) fn connect(port: u16, password: Option<&str>) -> Result<Self, ObsError> {
+    pub(super) fn connect(port: u16, password: Option<&str>, stop: &crate::authority::Stop) -> Result<Self, ObsError> {
         let deadline = Instant::now() + OBS_EXCHANGE_TIMEOUT;
         let address = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port));
         let stream = TcpStream::connect_timeout(&address, remaining(deadline)?)
@@ -85,6 +86,7 @@ impl LiveObsTransport {
         };
         let identify_payload =
             Zeroizing::new(serde_json::to_string(&identify).map_err(|_| ObsError::ProtocolFailed)?);
+        if stop.stopped() { return Err(ObsError::DeadlineExceeded); }
         send_text(&mut socket, identify_payload.as_str(), deadline)?;
 
         let identified = read_json_message(&mut socket, deadline)?;
@@ -100,7 +102,7 @@ impl LiveObsTransport {
             return Err(ObsError::ProtocolFailed);
         }
 
-        Ok(Self { socket })
+        Ok(Self { socket, stop: stop.clone() })
     }
 }
 
@@ -123,9 +125,11 @@ impl ObsTransport for LiveObsTransport {
         }
         let payload = json!({"op": 6, "d": Value::Object(data)});
         let payload = serde_json::to_string(&payload).map_err(|_| ObsError::ProtocolFailed)?;
+        if self.stop.stopped() { return Err(ObsError::DeadlineExceeded); }
         send_text(&mut self.socket, &payload, deadline)?;
 
         loop {
+            if self.stop.stopped() { return Err(ObsError::DeadlineExceeded); }
             let response = read_json_message(&mut self.socket, deadline)?;
             match response.get("op").and_then(Value::as_u64) {
                 Some(5) => continue,

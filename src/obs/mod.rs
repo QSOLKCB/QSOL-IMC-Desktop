@@ -94,6 +94,7 @@ pub(crate) fn execute(
     action: &Action,
     config: &ObsConnectionConfig,
     secrets: &SecretStore,
+    stop: &crate::authority::Stop,
 ) -> Result<ObsEvidence, ObsError> {
     let action_port = action_obs_port(action).ok_or(ObsError::InvalidArguments)?;
     if action_port != config.port() {
@@ -106,7 +107,7 @@ pub(crate) fn execute(
                 return Err(ObsError::CredentialBindingMismatch);
             }
             let Some(result) = secrets.with_secret(handle, |password| {
-                execute_live(action, config.port(), Some(password))
+                execute_live(action, config.port(), Some(password), stop)
             }) else {
                 return Err(ObsError::MissingCredential);
             };
@@ -116,7 +117,7 @@ pub(crate) fn execute(
             if !action.credential_handles().is_empty() {
                 return Err(ObsError::CredentialBindingMismatch);
             }
-            execute_live(action, config.port(), None)
+            execute_live(action, config.port(), None, stop)
         }
     }
 }
@@ -130,8 +131,9 @@ fn execute_live(
     action: &Action,
     port: u16,
     password: Option<&str>,
+    stop: &crate::authority::Stop,
 ) -> Result<ObsEvidence, ObsError> {
-    let mut transport = LiveObsTransport::connect(port, password)?;
+    let mut transport = LiveObsTransport::connect(port, password, stop)?;
     execute_with_transport(action, &mut transport)
 }
 

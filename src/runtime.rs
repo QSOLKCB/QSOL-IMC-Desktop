@@ -1,3 +1,7 @@
+use std::sync::Mutex;
+use std::time::Duration;
+use crate::audit::Journal;
+use crate::authority::{Grant, Profile, Scope, Session, Stop};
 use crate::contracts::{Action, Approval, ContractError};
 use crate::desktop;
 use crate::executor;
@@ -11,7 +15,14 @@ use crate::secrets::SecretStore;
 pub struct Runtime {
     execute_effects: bool,
     obs: Option<ObsRuntime>,
-    _authority_instance: Option<AuthorityInstanceGuard>,
+    stop: Stop,
+    live: Option<Live>,
+}
+
+struct Live {
+    session: Session,
+    journal: Mutex<Journal>,
+    _lease: AuthorityInstanceGuard,
 }
 
 struct ObsRuntime {
@@ -24,115 +35,123 @@ impl Runtime {
         Self {
             execute_effects: false,
             obs: None,
-            _authority_instance: None,
+            stop: Stop::default(),
+            live: None,
         }
     }
 
     pub fn effectful() -> Result<Self, InstanceError> {
-        let authority_instance = AuthorityInstanceGuard::acquire()?;
-        Ok(Self {
-            execute_effects: true,
-            obs: None,
-            _authority_instance: Some(authority_instance),
-        })
+        Self::with_scope(Scope::default(), None)
     }
 
     pub fn effectful_with_obs(
         config: ObsConnectionConfig,
         secrets: SecretStore,
     ) -> Result<Self, InstanceError> {
-        let authority_instance = AuthorityInstanceGuard::acquire()?;
+        let scope = Scope::new(Profile::Media, vec![]).map_err(|_| InstanceError::SessionUnavailable)?;
+        Self::with_scope(scope, Some((config, secrets)))
+    }
+
+    pub fn with_scope(
+        scope: Scope, obs: Option<(ObsConnectionConfig, SecretStore)>,
+    ) -> Result<Self, InstanceError> {
+        let dir = crate::instance::validated_runtime_directory()?;
+        let lease = AuthorityInstanceGuard::acquire_in(&dir)?;
+        let session = Session::new(scope)?;
+        let journal = Journal::create(&dir, &session).map_err(|_| InstanceError::SessionUnavailable)?;
         Ok(Self {
             execute_effects: true,
-            obs: Some(ObsRuntime { config, secrets }),
-            _authority_instance: Some(authority_instance),
+            stop: Stop::live(&dir),
+            obs: obs.map(|(config, secrets)| ObsRuntime { config, secrets }),
+            live: Some(Live { session, journal: Mutex::new(journal), _lease: lease }),
         })
     }
 
+    pub fn revoke(&self) {
+        self.stop.revoke();
+    }
+
+    pub fn checkpoint(&self) -> Option<(std::path::PathBuf, String)> {
+        self.live.as_ref()?.journal.lock().ok()?.checkpoint()
+    }
+
+    /// Trusted human controller only. Supersedes any outstanding grant.
+    pub fn approve(&self, action: &Action, ttl: Duration) -> Result<Grant, ContractError> {
+        let live = self.live.as_ref().ok_or(ContractError::AuthorityUnavailable)?;
+        if self.stop.stopped() {
+            return Err(ContractError::AuthorityUnavailable);
+        }
+        live.session.issue(action, ttl)
+    }
+
+    /// Legacy wire approvals are simulation fixtures only.
     pub fn run(
         &self,
         action: &Action,
         approval: Option<&Approval>,
     ) -> Result<Receipt, ContractError> {
-        let decision = policy::evaluate(action);
-        match decision.disposition {
-            Disposition::Deny => receipt_without_evidence(
-                action,
-                decision.disposition,
-                ReceiptStatus::Denied,
-                Some(decision.code),
-            ),
-            Disposition::ApprovalRequired => {
-                if !approval.is_some_and(|record| record.permits(action)) {
-                    return receipt_without_evidence(
-                        action,
-                        decision.disposition,
-                        ReceiptStatus::ApprovalRequired,
-                        Some("approval_missing_or_mismatched"),
-                    );
-                }
-                self.execute_or_simulate(action, decision.disposition)
-            }
-            Disposition::Allow => self.execute_or_simulate(action, decision.disposition),
-        }
+        self.dispatch(action, approval, None)
     }
 
-    fn execute_or_simulate(
-        &self,
-        action: &Action,
-        decision: Disposition,
-    ) -> Result<Receipt, ContractError> {
-        if !self.execute_effects {
-            return receipt_without_evidence(action, decision, ReceiptStatus::Simulated, None);
-        }
-        if action.kind() == "screen.capture" {
-            return self.execute_desktop_capture(action, decision);
-        }
-        if action.kind() == "screen.observe" {
-            return self.execute_screencast(action, decision);
-        }
-        if action.kind().starts_with("obs.") {
-            return self.execute_obs(action, decision);
-        }
+    pub fn run_granted(&self, action: &Action, grant: Option<&Grant>) -> Result<Receipt, ContractError> {
+        self.dispatch(action, None, grant)
+    }
 
-        match executor::execute(action) {
-            Ok(evidence) => {
-                let status = if evidence.exit_code == Some(0) {
-                    ReceiptStatus::Completed
-                } else {
-                    ReceiptStatus::Failed
-                };
-                Receipt::new(action, decision, status, Some(evidence), None)
-            }
-            Err(executor::ExecutionError::Unsupported) => Receipt::new(
-                action,
-                decision,
-                ReceiptStatus::Unsupported,
-                None,
-                Some("executor_unsupported"),
-            ),
-            Err(executor::ExecutionError::CredentialsUnsupported) => Receipt::new(
-                action,
-                decision,
-                ReceiptStatus::Unsupported,
-                None,
-                Some("credential_injection_unavailable"),
-            ),
-            Err(executor::ExecutionError::InvalidArgv) => Receipt::new(
-                action,
-                decision,
-                ReceiptStatus::Denied,
-                None,
-                Some("invalid_argv"),
-            ),
-            Err(executor::ExecutionError::SpawnFailed) => Receipt::new(
-                action,
-                decision,
-                ReceiptStatus::Failed,
-                None,
-                Some("spawn_failed"),
-            ),
+    fn dispatch(&self, action: &Action, legacy: Option<&Approval>, grant: Option<&Grant>) -> Result<Receipt, ContractError> {
+        let mut executable = None;
+        let Some(live) = &self.live else {
+            let approved = !self.execute_effects && legacy.is_some_and(|a| a.permits(action));
+            return self.decide(action, approved, &mut executable);
+        };
+        let mut journal = live.journal.lock().map_err(|_| ContractError::AuthorityUnavailable)?;
+        journal.append(&live.session, action, None, None)?;
+        let approved = grant.is_some_and(|g| live.session.consume(action, g));
+        let receipt = self.decide(action, approved, &mut executable)?;
+        journal.append(&live.session, action, Some(&receipt), executable)?;
+        Ok(receipt)
+    }
+
+    fn decide(&self, action: &Action, approved: bool, executable: &mut Option<String>) -> Result<Receipt, ContractError> {
+        let decision = policy::evaluate(action);
+        let deny = |code| receipt_without_evidence(action, Disposition::Deny, ReceiptStatus::Denied, Some(code));
+        if decision.disposition == Disposition::Deny {
+            return deny(decision.code);
         }
+        if self.stop.stopped() {
+            return deny("revoked");
+        }
+        if self.live.as_ref().is_some_and(|l| !l.session.scope.permits(action)) {
+            return deny("outside_profile");
+        }
+        if decision.disposition == Disposition::ApprovalRequired && !approved {
+            return receipt_without_evidence(action, decision.disposition, ReceiptStatus::ApprovalRequired,
+                Some("approval_missing_or_mismatched"));
+        }
+        if !self.execute_effects {
+            return receipt_without_evidence(action, decision.disposition, ReceiptStatus::Simulated, None);
+        }
+        let decision = decision.disposition;
+        let result = match action.kind() {
+            "screen.capture" => self.execute_desktop_capture(action, decision),
+            "screen.observe" => self.execute_screencast(action, decision),
+            "shell.exec" => match executor::execute(action, &self.stop, executable) {
+                Ok(evidence) => {
+                    let status = if evidence.exit_code == Some(0) {
+                        ReceiptStatus::Completed
+                    } else {
+                        ReceiptStatus::Failed
+                    };
+                    Receipt::new(action, decision, status, Some(evidence), None)
+                }
+                Err(code) => Receipt::new(action, decision, ReceiptStatus::Failed, None, Some(code)),
+            },
+            kind if kind.starts_with("obs.") => self.execute_obs(action, decision),
+            _ => Receipt::new(action, decision, ReceiptStatus::Unsupported, None, Some("executor_unsupported")),
+        };
+        if self.stop.stopped() {
+            return receipt_without_evidence(action, decision, ReceiptStatus::Failed, Some("revoked"));
+        }
+        result
     }
 
     fn execute_desktop_capture(
@@ -140,7 +159,7 @@ impl Runtime {
         action: &Action,
         decision: Disposition,
     ) -> Result<Receipt, ContractError> {
-        match desktop::capture_live() {
+        match desktop::capture_live(self.stop.clone()) {
             Ok(evidence) => Receipt::new_desktop(
                 action,
                 decision,
@@ -191,7 +210,7 @@ impl Runtime {
         action: &Action,
         decision: Disposition,
     ) -> Result<Receipt, ContractError> {
-        match screencast::observe_live(action) {
+        match screencast::observe_live(action, self.stop.clone()) {
             Ok(evidence) => Receipt::new_screencast(
                 action,
                 decision,
@@ -298,7 +317,7 @@ impl Runtime {
                 Some("obs_not_configured"),
             );
         };
-        match obs::execute(action, &obs_runtime.config, &obs_runtime.secrets) {
+        match obs::execute(action, &obs_runtime.config, &obs_runtime.secrets, &self.stop) {
             Ok(evidence) => Receipt::new_obs(
                 action,
                 decision,
@@ -383,7 +402,8 @@ impl Runtime {
         Self {
             execute_effects: true,
             obs: None,
-            _authority_instance: None,
+            stop: Stop::default(),
+            live: None,
         }
     }
 }

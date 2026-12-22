@@ -187,25 +187,25 @@ fn next_frame_payload_bytes(current: u64, plane_size: usize) -> Result<u64, Scre
         .ok_or(ScreencastError::FrameBoundsExceeded)
 }
 
-pub(crate) fn observe_live(action: &Action) -> Result<ScreencastEvidence, ScreencastError> {
+pub(crate) fn observe_live(action: &Action, stop: crate::authority::Stop) -> Result<ScreencastEvidence, ScreencastError> {
     let bounds = ObservationBounds::from_action(action)?;
     let worker = thread::Builder::new()
         .name("qsol-xdg-screencast".to_owned())
-        .spawn(move || observe_worker(bounds))
+        .spawn(move || observe_worker(bounds, stop))
         .map_err(|_| ScreencastError::WorkerThreadFailed)?;
     worker
         .join()
         .map_err(|_| ScreencastError::WorkerThreadFailed)?
 }
 
-fn observe_worker(bounds: ObservationBounds) -> Result<ScreencastEvidence, ScreencastError> {
+fn observe_worker(bounds: ObservationBounds, stop: crate::authority::Stop) -> Result<ScreencastEvidence, ScreencastError> {
     let runtime = Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
         .build()
         .map_err(|_| ScreencastError::RuntimeUnavailable)?;
 
-    let (proxy, session, grant) = runtime.block_on(async {
+    let request = async {
         let proxy = Screencast::new()
             .await
             .map_err(|_| ScreencastError::PortalFailed)?;
@@ -270,9 +270,16 @@ fn observe_worker(bounds: ObservationBounds) -> Result<ScreencastEvidence, Scree
             portal_height: size.map(|value| value.1),
         };
         Ok::<_, ScreencastError>((proxy, session, PortalGrant { metadata, fd }))
+    };
+    let (proxy, session, grant) = runtime.block_on(async {
+        tokio::select! {
+            biased;
+            _ = stop.cancelled() => Err(ScreencastError::PortalDenied),
+            result = request => result,
+        }
     })?;
 
-    let result = observe_pipewire(grant, bounds);
+    let result = observe_pipewire(grant, bounds, stop);
     drop(session);
     drop(proxy);
     drop(runtime);
@@ -282,6 +289,7 @@ fn observe_worker(bounds: ObservationBounds) -> Result<ScreencastEvidence, Scree
 fn observe_pipewire(
     grant: PortalGrant,
     bounds: ObservationBounds,
+    stop: crate::authority::Stop,
 ) -> Result<ScreencastEvidence, ScreencastError> {
     pw::init();
 
@@ -307,6 +315,7 @@ fn observe_pipewire(
 
     let format_state = Rc::clone(&state);
     let format_loop = mainloop.clone();
+    let process_stop = stop.clone();
     let process_state = Rc::clone(&state);
     let process_loop = mainloop.clone();
 
@@ -367,7 +376,7 @@ fn observe_pipewire(
             }
         })
         .process(move |stream, _| {
-            if process_state.borrow_mut().deadline_reached() {
+            if process_stop.stopped() || process_state.borrow_mut().deadline_reached() {
                 process_loop.quit();
                 return;
             }
@@ -545,6 +554,15 @@ fn observe_pipewire(
         .into_result()
         .map_err(|_| ScreencastError::PipeWireFailed)?;
 
+    let cancel_loop = mainloop.clone();
+    let cancel = mainloop.loop_().add_timer(move |_| {
+        if stop.stopped() {
+            cancel_loop.quit();
+        }
+    });
+    let tick = Duration::from_millis(20);
+    cancel.update_timer(Some(tick), Some(tick)).into_result()
+        .map_err(|_| ScreencastError::PipeWireFailed)?;
     mainloop.run();
 
     let mut state = state.borrow_mut();

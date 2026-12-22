@@ -42,19 +42,20 @@ trait DesktopBackend {
     fn capture(&mut self) -> Result<DesktopFrame, DesktopError>;
 }
 
-struct XdgPortalScreenshotBackend;
+struct XdgPortalScreenshotBackend(crate::authority::Stop);
 
 impl DesktopBackend for XdgPortalScreenshotBackend {
     fn capture(&mut self) -> Result<DesktopFrame, DesktopError> {
+        let stop = self.0.clone();
         let portal_thread = thread::Builder::new()
             .name("qsol-xdg-screenshot".to_owned())
-            .spawn(|| {
+            .spawn(move || {
                 let runtime = Builder::new_current_thread()
                     .enable_all()
                     .build()
                     .map_err(|_| DesktopError::RuntimeUnavailable)?;
 
-                runtime.block_on(async {
+                let request = async {
                     let request = Screenshot::request()
                         .interactive(false)
                         .modal(false)
@@ -63,6 +64,13 @@ impl DesktopBackend for XdgPortalScreenshotBackend {
                         .map_err(|_| DesktopError::PortalFailed)?;
                     let response = request.response().map_err(|_| DesktopError::PortalDenied)?;
                     Ok::<String, DesktopError>(response.uri().as_str().to_owned())
+                };
+                runtime.block_on(async {
+                    tokio::select! {
+                        biased;
+                        _ = stop.cancelled() => Err(DesktopError::PortalDenied),
+                        result = request => result,
+                    }
                 })
             })
             .map_err(|_| DesktopError::PortalThreadFailed)?;
@@ -77,8 +85,8 @@ impl DesktopBackend for XdgPortalScreenshotBackend {
     }
 }
 
-pub(crate) fn capture_live() -> Result<DesktopEvidence, DesktopError> {
-    let mut backend = XdgPortalScreenshotBackend;
+pub(crate) fn capture_live(stop: crate::authority::Stop) -> Result<DesktopEvidence, DesktopError> {
+    let mut backend = XdgPortalScreenshotBackend(stop);
     capture_with_backend(&mut backend)
 }
 
