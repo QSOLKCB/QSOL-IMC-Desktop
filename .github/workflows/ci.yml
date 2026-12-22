@@ -9,26 +9,33 @@ permissions:
 
 jobs:
   rust:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          components: rustfmt, clippy
+          persist-credentials: false
+      - name: Select stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
       - name: Install Ubuntu desktop build dependencies
-        run: sudo apt-get update && sudo apt-get install -y libpipewire-0.3-dev
+        run: sudo apt-get update && sudo apt-get install -y libclang-dev libpipewire-0.3-dev
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
+        if: "!cancelled()"
         run: cargo clippy --all-targets --all-features -- -D warnings
       - name: Test
+        if: "!cancelled()"
         run: cargo test --all-targets --all-features
 
   convergence:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - name: Offline reference and regression
         run: |
           python3 -m unittest discover -s lab -v
