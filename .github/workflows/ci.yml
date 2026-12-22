@@ -9,17 +9,43 @@ permissions:
 
 jobs:
   rust:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          components: rustfmt, clippy
+          persist-credentials: false
+      - name: Select stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
       - name: Install Ubuntu desktop build dependencies
-        run: sudo apt-get update && sudo apt-get install -y libpipewire-0.3-dev
+        run: sudo apt-get update && sudo apt-get install -y libclang-dev libpipewire-0.3-dev
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
+        if: "!cancelled()"
         run: cargo clippy --all-targets --all-features -- -D warnings
       - name: Test
+        if: "!cancelled()"
         run: cargo test --all-targets --all-features
+
+  convergence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Offline reference and regression
+        run: |
+          python3 -m unittest discover -s lab -v
+          python3 lab/replay.py
+      - name: Install GTK4 smoke test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-4.0 xvfb xauth dbus-daemon
+      - name: Exercise GTK4 under a virtual display
+        run: xvfb-run -a dbus-run-session -- /usr/bin/python3 lab/gtk_smoke.py
+        env:
+          GTK_A11Y: none
+          GSK_RENDERER: cairo

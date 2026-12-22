@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.87"
 license = "Apache-2.0"
-description = "Clean-room Linux-native OpenAI capability broker and human authority console"
-repository = "https://github.com/QSOLKCB/ChatGPT"
+description = "Clean-room QSOL-IMC Desktop capability broker and human authority console"
+repository = "https://github.com/QSOLKCB/QSOL-IMC-Desktop"
 publish = false
 
 [dependencies]

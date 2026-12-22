@@ -2,16 +2,16 @@ use std::io::ErrorKind;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream};
 use std::time::{Duration, Instant};
 
-use base64::{engine::general_purpose::STANDARD, Engine as _};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tungstenite::client::client_with_config;
 use tungstenite::protocol::WebSocketConfig;
 use tungstenite::{Error as WebSocketError, Message, WebSocket};
 use zeroize::Zeroizing;
 
-use super::{ObsError, MAX_OBS_MESSAGE_BYTES};
+use super::{MAX_OBS_MESSAGE_BYTES, ObsError};
 
 const OBS_RPC_VERSION: u64 = 1;
 const OBS_EXCHANGE_TIMEOUT: Duration = Duration::from_secs(3);
@@ -83,9 +83,8 @@ impl LiveObsTransport {
                 event_subscriptions: 0,
             },
         };
-        let identify_payload = Zeroizing::new(
-            serde_json::to_string(&identify).map_err(|_| ObsError::ProtocolFailed)?,
-        );
+        let identify_payload =
+            Zeroizing::new(serde_json::to_string(&identify).map_err(|_| ObsError::ProtocolFailed)?);
         send_text(&mut socket, identify_payload.as_str(), deadline)?;
 
         let identified = read_json_message(&mut socket, deadline)?;
@@ -118,10 +117,7 @@ impl ObsTransport for LiveObsTransport {
             "requestType".to_owned(),
             Value::String(request_type.to_owned()),
         );
-        data.insert(
-            "requestId".to_owned(),
-            Value::String(request_id.to_owned()),
-        );
+        data.insert("requestId".to_owned(), Value::String(request_id.to_owned()));
         if let Some(request_data) = request_data {
             data.insert("requestData".to_owned(), request_data);
         }
@@ -140,9 +136,7 @@ impl ObsTransport for LiveObsTransport {
                     {
                         return Err(ObsError::ProtocolFailed);
                     }
-                    let status = data
-                        .get("requestStatus")
-                        .ok_or(ObsError::ProtocolFailed)?;
+                    let status = data.get("requestStatus").ok_or(ObsError::ProtocolFailed)?;
                     if status.get("result").and_then(Value::as_bool) != Some(true) {
                         return Err(ObsError::RequestFailed);
                     }
@@ -262,6 +256,8 @@ mod tests {
 
     #[test]
     fn obs_authentication_matches_protocol_vector() {
+        // Public inputs from obs-websocket's "Creating an authentication string".
+        // Expected bytes independently calculated with Python hashlib and OpenSSL.
         let response = authentication_response(
             "supersecretpassword",
             "lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=",
@@ -269,7 +265,7 @@ mod tests {
         );
         assert_eq!(
             response.as_str(),
-            "Dj6cLS+jrNA0HpCArRg0Z/Fc+YHdt2FQfAvgD1mip6Y="
+            "1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4="
         );
     }
 
@@ -278,6 +274,9 @@ mod tests {
         let expired = Instant::now()
             .checked_sub(Duration::from_millis(1))
             .unwrap_or_else(Instant::now);
-        assert!(matches!(remaining(expired), Err(ObsError::DeadlineExceeded)));
+        assert!(matches!(
+            remaining(expired),
+            Err(ObsError::DeadlineExceeded)
+        ));
     }
 }

@@ -38,7 +38,9 @@ impl SecretStore {
         handle: &CredentialHandle,
         operation: impl FnOnce(&str) -> R,
     ) -> Option<R> {
-        self.values.get(handle).map(|value| value.with_exposed(operation))
+        self.values
+            .get(handle)
+            .map(|value| value.with_exposed(operation))
     }
 
     pub fn len(&self) -> usize {

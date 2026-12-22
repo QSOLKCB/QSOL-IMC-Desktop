@@ -39,10 +39,7 @@ pub fn evaluate(action: &Action) -> PolicyDecision {
             code: "effectful_capability",
             reason: "known effectful capability requires exact approval",
         },
-        "obs.version.get"
-        | "obs.scene.list"
-        | "obs.scene.current"
-        | "obs.record.status"
+        "obs.version.get" | "obs.scene.list" | "obs.scene.current" | "obs.record.status"
         | "obs.stream.status" => obs_policy(action, false),
         "obs.scene.set" | "obs.record.start" | "obs.record.stop" | "obs.stream.stop" => {
             obs_policy(action, true)
@@ -102,9 +99,7 @@ fn screen_observe_policy(action: &Action) -> PolicyDecision {
         .args()
         .get("max_duration_ms")
         .and_then(Value::as_u64)
-        .is_some_and(|value| {
-            (MIN_OBSERVE_DURATION_MS..=MAX_OBSERVE_DURATION_MS).contains(&value)
-        });
+        .is_some_and(|value| (MIN_OBSERVE_DURATION_MS..=MAX_OBSERVE_DURATION_MS).contains(&value));
 
     if !valid_frames || !valid_duration {
         return deny(
@@ -164,14 +159,8 @@ fn obs_policy(action: &Action, effectful: bool) -> PolicyDecision {
                 );
             }
         }
-        "obs.version.get"
-        | "obs.scene.list"
-        | "obs.scene.current"
-        | "obs.record.status"
-        | "obs.stream.status"
-        | "obs.record.start"
-        | "obs.record.stop"
-        | "obs.stream.stop" => {
+        "obs.version.get" | "obs.scene.list" | "obs.scene.current" | "obs.record.status"
+        | "obs.stream.status" | "obs.record.start" | "obs.record.stop" | "obs.stream.stop" => {
             if action.args().len() != 1 {
                 return deny(
                     "obs_invalid_arguments",
@@ -180,10 +169,7 @@ fn obs_policy(action: &Action, effectful: bool) -> PolicyDecision {
             }
         }
         _ => {
-            return deny(
-                "unknown_capability",
-                "unknown OBS action kinds fail closed",
-            );
+            return deny("unknown_capability", "unknown OBS action kinds fail closed");
         }
     }
 
@@ -214,20 +200,39 @@ fn shell_policy(action: &Action) -> PolicyDecision {
     let program = strings[0].rsplit('/').next().unwrap_or(strings[0]);
 
     if matches!(program, "sudo" | "doas" | "su") {
-        return deny("privilege_escalation", "privilege escalation commands are forbidden");
+        return deny(
+            "privilege_escalation",
+            "privilege escalation commands are forbidden",
+        );
     }
     if contains_shell_command_string(&strings) {
-        return deny("shell_escape", "shell interpreter command strings are forbidden");
+        return deny(
+            "shell_escape",
+            "shell interpreter command strings are forbidden",
+        );
     }
-    if program.starts_with("mkfs") || matches!(program, "shutdown" | "reboot" | "poweroff" | "halt") {
-        return deny("destructive_command", "destructive system commands are forbidden");
+    if program.starts_with("mkfs") || matches!(program, "shutdown" | "reboot" | "poweroff" | "halt")
+    {
+        return deny(
+            "destructive_command",
+            "destructive system commands are forbidden",
+        );
     }
     if program == "rm" {
-        let recursive = strings.iter().skip(1).any(|arg| arg.contains('r') && arg.starts_with('-'));
-        let force = strings.iter().skip(1).any(|arg| arg.contains('f') && arg.starts_with('-'));
+        let recursive = strings
+            .iter()
+            .skip(1)
+            .any(|arg| arg.contains('r') && arg.starts_with('-'));
+        let force = strings
+            .iter()
+            .skip(1)
+            .any(|arg| arg.contains('f') && arg.starts_with('-'));
         let root_target = strings.iter().skip(1).any(|arg| *arg == "/");
         if recursive && force && root_target {
-            return deny("destructive_command", "recursive forced removal of / is forbidden");
+            return deny(
+                "destructive_command",
+                "recursive forced removal of / is forbidden",
+            );
         }
     }
 
@@ -252,8 +257,7 @@ fn is_shell_interpreter(token: &str) -> bool {
     let name = token.rsplit('/').next().unwrap_or(token);
     matches!(
         name,
-        "sh"
-            | "bash"
+        "sh" | "bash"
             | "dash"
             | "zsh"
             | "fish"
@@ -314,9 +318,8 @@ mod tests {
 
     #[test]
     fn screen_capture_is_narrow_and_credential_free() {
-        let capture = action(
-            r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"screen.capture"}"#,
-        );
+        let capture =
+            action(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"screen.capture"}"#);
         assert_eq!(evaluate(&capture).disposition, Disposition::Allow);
 
         let with_args = action(
@@ -335,10 +338,7 @@ mod tests {
         let valid = action(
             r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"screen.observe","args":{"max_frames":60,"max_duration_ms":5000}}"#,
         );
-        assert_eq!(
-            evaluate(&valid).disposition,
-            Disposition::ApprovalRequired
-        );
+        assert_eq!(evaluate(&valid).disposition, Disposition::ApprovalRequired);
 
         let missing_bound = action(
             r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"screen.observe","args":{"max_frames":60}}"#,
@@ -358,13 +358,16 @@ mod tests {
 
     #[test]
     fn unknown_action_is_denied() {
-        let action = action(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"teleport.cat"}"#);
+        let action =
+            action(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"teleport.cat"}"#);
         assert_eq!(evaluate(&action).disposition, Disposition::Deny);
     }
 
     #[test]
     fn safe_shell_requires_approval() {
-        let action = action(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","hello"]}}"#);
+        let action = action(
+            r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","hello"]}}"#,
+        );
         assert_eq!(evaluate(&action).disposition, Disposition::ApprovalRequired);
     }
 
@@ -402,9 +405,8 @@ mod tests {
 
     #[test]
     fn obs_endpoint_must_be_bound_into_action() {
-        let action = action(
-            r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"obs.record.start"}"#,
-        );
+        let action =
+            action(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"obs.record.start"}"#);
         assert_eq!(evaluate(&action).disposition, Disposition::Deny);
         assert_eq!(evaluate(&action).code, "obs_endpoint_unbound");
     }

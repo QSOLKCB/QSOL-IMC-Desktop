@@ -67,3 +67,14 @@ Direct review is necessary but not sufficient. Before a release artifact is prod
 3. run automated license-policy and vulnerability/advisory checks;
 4. retain required third-party notices;
 5. fail release on an unreviewed or incompatible license.
+
+## QID-000 optional presentation layer
+
+The offline replay uses Python 3.10+ standard library modules on Linux.
+Only the optional graphical window needs GTK4 and PyGObject. The standard
+library has no GNOME widget bindings. Use Ubuntu's system packages
+`gir1.2-gtk-4.0` and `python3-gi` with the distribution Python. GTK and
+PyGObject are LGPL libraries used through their installed public interfaces.
+No library code is vendored or linked into the Apache-2.0 Rust core.
+[Binding installation](https://pygobject.gnome.org/getting_started.html) ·
+[GTK licensing](https://docs.gtk.org/gtk4/) · [PyGObject](https://pygobject.gnome.org/)

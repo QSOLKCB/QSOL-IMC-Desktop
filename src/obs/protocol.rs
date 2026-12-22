@@ -1,13 +1,13 @@
 use std::collections::BTreeSet;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::contracts::{canonical_hash, Action};
+use crate::contracts::{Action, canonical_hash};
 use crate::receipts::{ObsEvidence, ObsObservation};
 
 use super::transport::ObsTransport;
-use super::{ObsError, MAX_OBS_MESSAGE_BYTES, MAX_OBS_STRING_CHARS};
+use super::{MAX_OBS_MESSAGE_BYTES, MAX_OBS_STRING_CHARS, ObsError};
 
 const MAX_OBS_SCENES: usize = 256;
 const MAX_AVAILABLE_REQUESTS: usize = 1024;
@@ -230,7 +230,7 @@ fn obs_evidence(
 mod tests {
     use std::collections::BTreeMap;
 
-    use crate::contracts::{ProposedAction, PROPOSAL_SCHEMA_VERSION};
+    use crate::contracts::{PROPOSAL_SCHEMA_VERSION, ProposedAction};
 
     use super::*;
 

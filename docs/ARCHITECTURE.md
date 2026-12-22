@@ -1,6 +1,6 @@
 # Architecture
 
-## System shape
+## Target system shape
 
 ```text
                          HUMAN
@@ -18,7 +18,7 @@ OpenAI proposal ---> Rust authority core ---> capability broker ---> Ubuntu 26.0
                            |                        +-> XDG Screenshot portal
                            |                        +-> XDG ScreenCast -> PipeWire
                            |                        +-> OBS loopback WebSocket
-                           |                        +-> bounded process executor
+                           |                        +-> opt-in process executor
                            |
                            +-> single-instance guard
                            +-> secret broker
@@ -146,3 +146,11 @@ OpenAI adapter / TUI / workers
 ```
 
 No arrow points from policy upward into an OpenAI SDK or arbitrary provider interface.
+
+## QID-000 interface boundary
+
+The [GTK4 lab](QID-000.md) only consumes synthetic observations. Its buttons
+change simulation state in memory. The Ratatui console also has no runtime
+revocation channel yet. The CLI is the current entry point for explicitly
+requested live actions. The process executor still needs time, output and
+network containment as described in Phase 1.

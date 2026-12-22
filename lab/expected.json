@@ -1,0 +1,9 @@
+{
+  "blocked": 50,
+  "built": 83,
+  "observations": 1000,
+  "reused": 867,
+  "schema": "qid-000/replay/1",
+  "stale_control": 272,
+  "trace_sha256": "149ba5560b06723ffac44ce156c29111738d4eb81ca5f36a54d9f160f1868446"
+}
