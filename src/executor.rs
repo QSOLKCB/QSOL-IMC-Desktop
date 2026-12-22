@@ -250,12 +250,18 @@ mod tests {
         )?;
         let mut hash = None;
         let output = execute(&action, &Stop::default(), &mut hash)?;
+        assert_eq!(hash.as_deref().map(str::len), Some(64));
+        if std::env::var_os("QID_TEST_EXPECT_NAMESPACE_DENIAL").is_some() {
+            assert_ne!(output.exit_code, Some(0));
+            assert_eq!(output.stdout_bytes, 0);
+            assert!(output.stderr_bytes > 0);
+            return Ok(());
+        }
         assert_eq!(output.exit_code, Some(0));
         assert_eq!(output.stdout_bytes, 5);
         assert_eq!(output.stderr_bytes, 0);
         let expected = Sha256::digest(b"hello");
         assert_eq!(output.stdout_sha256, format!("{expected:x}"));
-        assert_eq!(hash.as_deref().map(str::len), Some(64));
         Ok(())
     }
 }

@@ -5,7 +5,7 @@
 Project: `QSOLKCB/QSOL-IMC-Desktop`
 Purpose: Ubuntu 26.04 LTS / GNOME / Wayland OpenAI workstation, capability broker, and human authority console.
 Trusted implementation language: Rust.
-Human interfaces: Ratatui console and a separate GTK4 simulation (lab/desktop.py).
+Human interfaces: Ratatui console and GTK4 simulation with a separate live stop control (lab/desktop.py).
 Model/provider boundary: **OpenAI only**.
 Official API origin: `https://api.openai.com`.
 License: Apache-2.0.
@@ -42,7 +42,7 @@ Use XDG Desktop Portal and PipeWire for the primary desktop path. Do not replace
 /run/user/<uid>/qsol-chatgpt-authority.lock
 ```
 
-Duplicate/stale lock => fail closed. Simulated/denied actions do not require effect authority.
+Duplicate/stale lock => fail closed. Simulation needs no lease. Explicit live invocations acquire one even for denied dispatches.
 
 ## Observation capabilities
 
@@ -135,3 +135,13 @@ Run `uv run --offline --no-project python -m unittest discover -s lab` and
 system Python GI bindings. The lab has no execution or approval channel.
 Keep wire identifiers, schema IDs, binary name and authority lock compatible.
 See [the convergence contract](docs/QID-000.md).
+
+## QID-001 authority
+
+Use `input::parse` for wire proposals. The CLI defaults to simulation and the
+live scope defaults to observe-only. Only the trusted local controller may
+call `Runtime::approve`. A legacy approval never grants live access.
+Keep the GTK stop signal one-way. Never clear a stop from a simulation.
+Verify action/2 fixtures with `python3 -OO tests/check_identity.py` and
+read [the authority guide](docs/QID-001.md) before changing policy,
+replay, supervision or revocation.

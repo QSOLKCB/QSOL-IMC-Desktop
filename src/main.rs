@@ -90,7 +90,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             let decision = policy::evaluate(&action);
             let receipt = if execute {
                 let scope = Scope::new(profile.unwrap_or_default(), permit)?;
-                let admitted = scope.permits(&action) && decision.disposition != Disposition::Deny;
+                let admitted = scope.permits(&action)
+                    && decision.disposition != Disposition::Deny
+                    && !authority::is_revoked()?;
                 let obs = if admitted && needs_obs_runtime(&action, true) {
                     Some(obs_runtime_config(&action, obs_password_stdin)?)
                 } else {

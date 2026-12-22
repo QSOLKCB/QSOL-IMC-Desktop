@@ -13,6 +13,23 @@ comparison and boundaries for promotion into the workstation.
 - [x] Assess the Codex App Server protocol and record the provider decision.
 - [ ] Record a native Ubuntu 26.04 GNOME Wayland playthrough and target-machine measurements.
 
+## QID-001 — The Authority
+
+[Implementation and qualification guide](docs/QID-001.md)
+
+- [x] Introduce expiring, session-bound grants with one atomic consumer.
+- [x] Connect the GTK4 Authority tab, TUI and CLI to the same stop latch.
+- [x] Supervise fixed worker forms with time, output and namespace bounds.
+- [x] Commit action and receipt identifiers to a private append-only session journal.
+- [x] Verify the chain offline against a separately retained head.
+- [x] Exercise 1,000 grant lifecycles, concurrent consumption and tamper rejection.
+- [ ] Record target-host cancellation during an active GNOME portal session, idle PipeWire stream and OBS exchange.
+- [ ] Measure end-to-end stop latency and confirm isolated worker cleanup on Ubuntu 26.04.
+
+QID-002 can develop the read-only status and receipt views against fixtures.
+The remaining platform checks keep autonomous operation, input injection
+and live model credentials gated.
+
 ## Mission sequence
 
 The mission IDs group deliverables. The numbered phases below specify authority
@@ -76,25 +93,25 @@ The roadmap is ordered by **authority risk**, not demo appeal.
 
 - [x] Enforce one authority-bearing process per Ubuntu user session.
 - [x] Validate authority lock location/ownership/mode and fail closed on duplicates.
-- [ ] Add canonical fixture corpus for cross-language identity verification.
-- [ ] Specify canonical JSON beyond the current Rust/BTreeMap subset.
-- [ ] Add session identity and receipt-chain linkage.
-- [ ] Add append-only local audit storage.
-- [ ] Add offline replay verifier that performs no effects.
-- [ ] Add argument-size and nesting limits.
-- [ ] Add output-size limits before allocation growth becomes attacker-controlled.
-- [ ] Add bounded shell execution time.
-- [ ] Add process-group/tree termination.
-- [ ] Add explicit executable allowlists and executable identity receipts.
-- [ ] Add working-directory capability roots.
-- [ ] Add policy profiles: observe-only, developer, media, custom.
-- [ ] Add deny-by-default network namespace/policy enforcement.
-- [ ] Add signed/nonce/session-bound approvals with expiry.
-- [ ] Make desktop and TUI revoke-all state authoritative in runtime, not just visual state.
+- [x] Add canonical fixture corpus for cross-language identity verification.
+- [x] Specify the versioned action/2 JSON subset and independent Python encoding.
+- [x] Add session identity and receipt-chain linkage.
+- [x] Add append-only local audit storage.
+- [x] Add offline replay verifier that performs no effects.
+- [x] Add argument-size and nesting limits.
+- [x] Add output-size limits before allocation growth becomes attacker-controlled.
+- [x] Add bounded shell execution time.
+- [x] Terminate the supervised worker and use PID namespace and parent-death handling for its tree.
+- [x] Add executable allowlists and bind the executable digest to the journal outcome.
+- [x] Restrict the working directory to an empty sandbox root at `/work`.
+- [x] Add policy profiles: observe-only, developer, media, custom.
+- [x] Require isolated worker networking and deny unsandboxed fallback.
+- [x] Authenticate expiring action grants with a session key and a single-use nonce.
+- [x] Make desktop and TUI revoke-all state authoritative in runtime, not just visual state.
 
 ### Phase 1 gate
 
-No persistent autonomous loop, GUI input injection, or live OpenAI credential use until audit replay, bounded execution, network denial, and authoritative revoke-all are implemented.
+**Open for host qualification.** Require audit replay, bounded execution, network denial and verified target-host cancellation before persistent autonomy, GUI input injection or live OpenAI credential use. The CLI and GUI stop requests cannot undo completed external effects.
 
 ## Phase 2 — OpenAI-only credential and provider boundary
 

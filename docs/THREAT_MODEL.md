@@ -77,7 +77,7 @@ Mitigation: normalize before approval, immutable public action API, approval bou
 
 Risk: a previously approved action is reused in another session or later context.
 
-Current state: exact action binding exists. Session/nonce/expiry binding remains required before autonomous operation.
+Live grants authenticate the exact action ID, session, monotonic deadline and single-use nonce. An atomic transition admits one consumer. The trusted caller is responsible for the human decision. Wire approvals work only in simulation.
 
 ## Screenshot disclosure
 
@@ -188,7 +188,7 @@ Mitigation: common escalation commands are denied now; OS-level sandbox and priv
 
 Risk: a shell program opens arbitrary sockets even though network authority was not intended.
 
-Current state: not solved comprehensively by command-name filtering. Real untrusted shell execution remains gated until network namespace/policy enforcement lands.
+The worker allowlist and mandatory Bubblewrap namespaces restrict execution. No unrestricted process fallback exists. The administrator and installed binaries remain trusted. General untrusted code execution stays gated.
 
 OBS is a narrow exception: its adapter constructs IPv4 loopback endpoints internally and does not accept arbitrary hosts.
 
@@ -204,7 +204,11 @@ Mitigation target: render normalized action fields from trusted structures, visu
 
 Risk: the user requests revoke-all but running processes/effectors continue.
 
-Current state: TUI revocation is not yet fully authoritative over every active effector. Runtime-authoritative revoke-all and process/session termination remain gates before autonomous loops.
+CLI, GTK4 and TUI stop requests set one per-login marker. The runtime checks before dispatch and workers poll while running. OS calls may complete during cancellation. No rollback of a sent OBS command is implied. A hostile process with the same UID can disrupt the marker, lease or journal. See [QID-001](QID-001.md) for timing limits and the remaining host qualification.
+
+## Journal integrity
+
+A partial journal, reordered rows, duplicate field or mismatch with a trusted external checkpoint must fail verification. A final write can fail after a real effect. Never interpret missing evidence as permission to retry. Session storage is temporary and does not provide a remote witness or protection from an account owner who replaces both the log and checkpoint.
 
 ## Security posture
 

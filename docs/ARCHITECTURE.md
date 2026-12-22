@@ -147,10 +147,10 @@ OpenAI adapter / TUI / workers
 
 No arrow points from policy upward into an OpenAI SDK or arbitrary provider interface.
 
-## QID-000 interface boundary
+## QID-001 interface boundary
 
-The [GTK4 lab](QID-000.md) only consumes synthetic observations. Its buttons
-change simulation state in memory. The Ratatui console also has no runtime
-revocation channel yet. The CLI is the current entry point for explicitly
-requested live actions. The process executor still needs time, output and
-network containment as described in Phase 1.
+The [GTK4 lab](QID-000.md) keeps synthetic observations separate from the
+stop-only Authority tab. The TUI and desktop send the same persistent
+per-login revocation request as the CLI. Only the CLI can clear it while
+holding the exclusive lease. See [authority and journal flow](QID-001.md)
+for profile selection, private grants, worker bounds and replay.

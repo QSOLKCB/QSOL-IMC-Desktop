@@ -29,13 +29,13 @@ jobs:
         if: "!cancelled()"
         run: cargo test --all-targets --all-features
 
-      - name: Exercise isolated worker when namespaces are available
+      - name: Check worker isolation or mandatory refusal
         run: |
-          if bwrap --unshare-all --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/lib64 /lib64 -- /usr/bin/true; then
-            cargo test --lib executor::tests::bubblewrap_worker -- --ignored --exact
-          else
-            echo "::warning::Bubblewrap preflight failed. Live isolation remains unqualified on this host."
+          if ! bwrap --unshare-all --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/lib64 /lib64 -- /usr/bin/true; then
+            echo "::warning::Bubblewrap preflight denied. Testing refusal only on this host."
+            export QID_TEST_EXPECT_NAMESPACE_DENIAL=1
           fi
+          cargo test --lib executor::tests::bubblewrap_worker -- --ignored --exact
 
   convergence:
     runs-on: ubuntu-24.04

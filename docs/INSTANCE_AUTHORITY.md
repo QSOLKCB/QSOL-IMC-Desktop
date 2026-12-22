@@ -10,14 +10,15 @@ This is a local anti-sharing and authority-integrity control. It does **not** cl
 
 The single-instance lease is enforced inside the exported Rust authority API, not only by the CLI.
 
-Constructing either of these public effectful runtimes requires successful acquisition of the authority lease:
+Constructing any of these public effectful runtimes requires successful acquisition of the authority lease:
 
 ```text
 Runtime::effectful()
 Runtime::effectful_with_obs(...)
+Runtime::with_scope(...)
 ```
 
-Both constructors return `Result` and atomically create:
+All three constructors return `Result` and atomically create:
 
 ```text
 /run/user/<uid>/qsol-chatgpt-authority.lock
@@ -35,7 +36,7 @@ The process validates:
 
 If the lock already exists, construction of another effectful runtime fails closed.
 
-Simulated runtimes do not claim the lease. A policy-denied CLI action is routed through the simulated runtime so it can still produce its deterministic denial receipt without requiring machine authority.
+Simulated runtimes do not claim the lease. An explicit live invocation acquires the lease before recording a dispatch even when policy denies it. Clearing a stop requires the same exclusive lease.
 
 ## Why not silently delete a stale lock?
 
