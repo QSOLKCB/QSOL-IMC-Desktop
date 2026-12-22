@@ -1,0 +1,71 @@
+[
+  {
+    "proposal": {
+      "schema_version": "qsol-chatgpt-proposal/1",
+      "kind": "screen.capture"
+    },
+    "action_id": "fb5cd942f5e1cd19565fa95a73fcf2e89d3001f96b802c150327184eb4a14d98"
+  },
+  {
+    "proposal": {
+      "schema_version": "qsol-chatgpt-proposal/1",
+      "kind": "screen.observe",
+      "args": {
+        "max_frames": 60,
+        "max_duration_ms": 5000
+      }
+    },
+    "action_id": "9dc06fa1af38f3d69c22a7055b67fda67c7c6ab1d9b3e8d511ec5518f9091567"
+  },
+  {
+    "proposal": {
+      "schema_version": "qsol-chatgpt-proposal/1",
+      "kind": "screen.observe",
+      "requested_by": "agent",
+      "args": {
+        "max_duration_ms": 5000,
+        "max_frames": 60
+      }
+    },
+    "action_id": "9dc06fa1af38f3d69c22a7055b67fda67c7c6ab1d9b3e8d511ec5518f9091567"
+  },
+  {
+    "proposal": {
+      "schema_version": "qsol-chatgpt-proposal/1",
+      "kind": "fixture.identity",
+      "credential_handles": [
+        "cred:obs.z",
+        "cred:obs.a",
+        "cred:obs.z"
+      ],
+      "requested_by": "Δ",
+      "args": {
+        "x": [
+          true,
+          false,
+          null,
+          {
+            "🖥": "é",
+            "": "界"
+          }
+        ],
+        "first": -9007199254740991
+      }
+    },
+    "action_id": "50c9de5b20fce016c96a381d633f8eeaf2ea34e39d4558436ed6ca29186c08ea"
+  },
+  {
+    "proposal": {
+      "schema_version": "qsol-chatgpt-proposal/1",
+      "kind": "shell.exec",
+      "args": {
+        "argv": [
+          "printf",
+          "%s\\n",
+          "a\nb\"c\\d"
+        ]
+      }
+    },
+    "action_id": "a1a65c7b50911a171844d34ea6b541b4519ef27d3a575de84de8122eb5dae6c7"
+  }
+]

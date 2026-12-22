@@ -97,11 +97,13 @@ fn main() -> Result<(), Box<dyn Error>> {
                     None
                 };
                 let runtime = Runtime::with_scope(scope, obs)?;
-                let grant = if admitted && approve && decision.disposition == Disposition::ApprovalRequired {
-                    Some(runtime.approve(&action, std::time::Duration::from_secs(30))?)
-                } else {
-                    None
-                };
+                let grant =
+                    if admitted && approve && decision.disposition == Disposition::ApprovalRequired
+                    {
+                        Some(runtime.approve(&action, std::time::Duration::from_secs(30))?)
+                    } else {
+                        None
+                    };
                 let receipt = runtime.run_granted(&action, grant.as_ref())?;
                 if let Some((path, head)) = runtime.checkpoint() {
                     eprintln!("journal={} head={head}", path.display());

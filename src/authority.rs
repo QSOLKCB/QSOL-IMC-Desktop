@@ -18,7 +18,17 @@ use crate::policy::{self, Disposition};
 const MARKER: &str = "qsol-imc-desktop.revoked";
 const MAX_TTL: Duration = Duration::from_secs(60);
 
-#[derive(Clone, Copy, Debug, Default, clap::ValueEnum, serde::Deserialize, serde::Serialize, PartialEq, Eq)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    clap::ValueEnum,
+    serde::Deserialize,
+    serde::Serialize,
+    PartialEq,
+    Eq,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Profile {
     #[default]
@@ -203,7 +213,11 @@ impl Session {
             if current >= u64::MAX - 1 {
                 return Err(ContractError::AuthorityUnavailable);
             }
-            if self.serial.compare_exchange(current, current + 1, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
+            if self
+                .serial
+                .compare_exchange(current, current + 1, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok()
+            {
                 break current + 1;
             }
         };
@@ -243,7 +257,9 @@ mod tests {
     use std::error::Error;
 
     fn action(text: &str) -> Result<Action, ContractError> {
-        crate::input::parse(&format!(r#"{{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{{"argv":["printf","{text}"]}}}}"#))
+        crate::input::parse(&format!(
+            r#"{{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{{"argv":["printf","{text}"]}}}}"#
+        ))
     }
 
     fn session() -> Result<Session, Box<dyn Error>> {
@@ -281,9 +297,13 @@ mod tests {
         let a = action("race")?;
         let grant = issuer.issue(&a, MAX_TTL)?;
         let successes = std::thread::scope(|scope| {
-            (0..8).map(|_| scope.spawn(|| issuer.consume(&a, &grant)))
-                .collect::<Vec<_>>().into_iter().map(|worker| worker.join())
-                .filter(|result| matches!(result, Ok(true))).count()
+            (0..8)
+                .map(|_| scope.spawn(|| issuer.consume(&a, &grant)))
+                .collect::<Vec<_>>()
+                .into_iter()
+                .map(|worker| worker.join())
+                .filter(|result| matches!(result, Ok(true)))
+                .count()
         });
         assert_eq!(successes, 1);
         Ok(())

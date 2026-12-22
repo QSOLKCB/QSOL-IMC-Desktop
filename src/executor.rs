@@ -241,4 +241,21 @@ mod tests {
         signal.revoke();
         assert!(matches!(worker.join(), Ok(Err("revoked"))));
     }
+
+    #[test]
+    #[ignore = "Requires Bubblewrap and unprivileged namespaces"]
+    fn bubblewrap_worker() -> Result<(), Box<dyn std::error::Error>> {
+        let action = crate::input::parse(
+            r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","hello"]}}"#,
+        )?;
+        let mut hash = None;
+        let output = execute(&action, &Stop::default(), &mut hash)?;
+        assert_eq!(output.exit_code, Some(0));
+        assert_eq!(output.stdout_bytes, 5);
+        assert_eq!(output.stderr_bytes, 0);
+        let expected = Sha256::digest(b"hello");
+        assert_eq!(output.stdout_sha256, format!("{expected:x}"));
+        assert_eq!(hash.as_deref().map(str::len), Some(64));
+        Ok(())
+    }
 }

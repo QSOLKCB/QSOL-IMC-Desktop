@@ -73,7 +73,10 @@ impl Journal {
         receipt: Option<&Receipt>,
         executable: Option<String>,
     ) -> Result<(), ContractError> {
-        if self.failed || self.count >= MAX_ROWS || self.count.is_multiple_of(2) == receipt.is_some() {
+        if self.failed
+            || self.count >= MAX_ROWS
+            || self.count.is_multiple_of(2) == receipt.is_some()
+        {
             return Err(ContractError::AuthorityUnavailable);
         }
         self.failed = true;

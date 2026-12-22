@@ -611,18 +611,27 @@ mod authority_tests {
             stop: Stop::live(&dir),
             obs: None,
             live: Some(Live {
-                session, journal: Mutex::new(journal),
+                session,
+                journal: Mutex::new(journal),
                 _lease: AuthorityInstanceGuard::acquire_in(&dir)?,
             }),
         };
         // No OBS transport is configured, so an admitted request stops at the broker.
-        let action = crate::input::parse(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"obs.scene.set","args":{"obs_port":4455,"scene_name":"PrivateScene"}}"#)?;
+        let action = crate::input::parse(
+            r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"obs.scene.set","args":{"obs_port":4455,"scene_name":"PrivateScene"}}"#,
+        )?;
         let legacy = Approval::allow_once(&action, "local-human");
-        assert_eq!(runtime.run(&action, Some(&legacy))?.status, ReceiptStatus::ApprovalRequired);
+        assert_eq!(
+            runtime.run(&action, Some(&legacy))?.status,
+            ReceiptStatus::ApprovalRequired
+        );
         let grant = runtime.approve(&action, Duration::from_secs(10))?;
         let accepted = runtime.run_granted(&action, Some(&grant))?;
         assert_eq!(accepted.status, ReceiptStatus::Unsupported);
-        assert_eq!(runtime.run_granted(&action, Some(&grant))?.status, ReceiptStatus::ApprovalRequired);
+        assert_eq!(
+            runtime.run_granted(&action, Some(&grant))?.status,
+            ReceiptStatus::ApprovalRequired
+        );
         let pending = runtime.approve(&action, Duration::from_secs(10))?;
         let marker = dir.join("qsol-imc-desktop.revoked");
         fs::write(&marker, [])?;
@@ -641,8 +650,14 @@ mod authority_tests {
         let changed = raw.replace("unsupported", "completed");
         assert!(crate::audit::verify(changed.as_bytes(), &head).is_err());
         let lines = raw.split_inclusive('\n').collect::<Vec<_>>();
-        for edited in [lines[..6].concat(), lines[..7].concat(), lines[2..].concat(),
-            lines.iter().rev().copied().collect(), raw.repeat(2), "x".repeat(4097)] {
+        for edited in [
+            lines[..6].concat(),
+            lines[..7].concat(),
+            lines[2..].concat(),
+            lines.iter().rev().copied().collect(),
+            raw.repeat(2),
+            "x".repeat(4097),
+        ] {
             assert!(crate::audit::verify(edited.as_bytes(), &head).is_err());
         }
         drop(runtime);

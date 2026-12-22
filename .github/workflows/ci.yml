@@ -19,7 +19,7 @@ jobs:
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
           rustup default stable
       - name: Install Ubuntu desktop build dependencies
-        run: sudo apt-get update && sudo apt-get install -y libclang-dev libpipewire-0.3-dev
+        run: sudo apt-get update && sudo apt-get install -y libclang-dev libpipewire-0.3-dev bubblewrap
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
@@ -28,6 +28,14 @@ jobs:
       - name: Test
         if: "!cancelled()"
         run: cargo test --all-targets --all-features
+
+      - name: Exercise isolated worker when namespaces are available
+        run: |
+          if bwrap --unshare-all --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/lib64 /lib64 -- /usr/bin/true; then
+            cargo test --lib executor::tests::bubblewrap_worker -- --ignored --exact
+          else
+            echo "::warning::Bubblewrap preflight failed. Live isolation remains unqualified on this host."
+          fi
 
   convergence:
     runs-on: ubuntu-24.04
@@ -40,6 +48,7 @@ jobs:
         run: |
           python3 -m unittest discover -s lab -v
           python3 lab/replay.py
+          python3 -OO tests/check_identity.py
       - name: Install GTK4 smoke test dependencies
         run: |
           sudo apt-get update
