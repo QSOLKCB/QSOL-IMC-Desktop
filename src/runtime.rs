@@ -49,7 +49,11 @@ impl Runtime {
         })
     }
 
-    pub fn run(&self, action: &Action, approval: Option<&Approval>) -> Result<Receipt, ContractError> {
+    pub fn run(
+        &self,
+        action: &Action,
+        approval: Option<&Approval>,
+    ) -> Result<Receipt, ContractError> {
         let decision = policy::evaluate(action);
         match decision.disposition {
             Disposition::Deny => receipt_without_evidence(
@@ -280,7 +284,11 @@ impl Runtime {
         }
     }
 
-    fn execute_obs(&self, action: &Action, decision: Disposition) -> Result<Receipt, ContractError> {
+    fn execute_obs(
+        &self,
+        action: &Action,
+        decision: Disposition,
+    ) -> Result<Receipt, ContractError> {
         let Some(obs_runtime) = &self.obs else {
             return Receipt::new_obs(
                 action,
@@ -401,8 +409,8 @@ fn receipt_without_evidence(
 mod tests {
     use crate::contracts::{Approval, ProposedAction};
     use crate::receipts::{
-        DESKTOP_RECEIPT_SCHEMA_VERSION, OBS_RECEIPT_SCHEMA_VERSION,
-        SCREENCAST_RECEIPT_SCHEMA_VERSION, ReceiptStatus,
+        DESKTOP_RECEIPT_SCHEMA_VERSION, OBS_RECEIPT_SCHEMA_VERSION, ReceiptStatus,
+        SCREENCAST_RECEIPT_SCHEMA_VERSION,
     };
 
     use super::*;
@@ -420,8 +428,12 @@ mod tests {
 
     #[test]
     fn approval_must_bind_to_exact_action() {
-        let first = action(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","one"]}}"#);
-        let second = action(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","two"]}}"#);
+        let first = action(
+            r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","one"]}}"#,
+        );
+        let second = action(
+            r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","two"]}}"#,
+        );
         let approval = Approval::allow_once(&first, "human");
         let receipt = Runtime::simulated().run(&second, Some(&approval));
         assert_eq!(
@@ -432,7 +444,9 @@ mod tests {
 
     #[test]
     fn approved_effect_is_only_simulated_by_default() {
-        let action = action(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","hello"]}}"#);
+        let action = action(
+            r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","hello"]}}"#,
+        );
         let approval = Approval::allow_once(&action, "human");
         let receipt = Runtime::simulated().run(&action, Some(&approval));
         assert_eq!(
@@ -463,17 +477,13 @@ mod tests {
         );
         let approval = Approval::allow_once(&action, "human");
         let receipt = Runtime::simulated().run(&action, Some(&approval));
-        assert_eq!(
-            receipt.ok().map(|r| r.status),
-            Some(ReceiptStatus::Denied)
-        );
+        assert_eq!(receipt.ok().map(|r| r.status), Some(ReceiptStatus::Denied));
     }
 
     #[test]
     fn simulated_screen_capture_uses_desktop_receipt_contract() {
-        let action = action(
-            r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"screen.capture"}"#,
-        );
+        let action =
+            action(r#"{"schema_version":"qsol-chatgpt-proposal/1","kind":"screen.capture"}"#);
         let receipt = Runtime::simulated().run(&action, None);
         assert_eq!(
             receipt.ok().map(|value| value.schema_version),

@@ -281,7 +281,10 @@ mod tests {
 
         assert!(left.is_ok());
         assert!(right.is_ok());
-        assert_eq!(left.ok().map(|a| a.action_id), right.ok().map(|a| a.action_id));
+        assert_eq!(
+            left.ok().map(|a| a.action_id),
+            right.ok().map(|a| a.action_id)
+        );
     }
 
     #[test]
@@ -326,7 +329,10 @@ mod tests {
         assert!(invalid.is_err());
 
         let valid: Result<CredentialHandle, _> = serde_json::from_str(r#""cred:openai.main""#);
-        assert_eq!(valid.ok().map(|handle| handle.as_str().to_owned()), Some("cred:openai.main".to_owned()));
+        assert_eq!(
+            valid.ok().map(|handle| handle.as_str().to_owned()),
+            Some("cred:openai.main".to_owned())
+        );
     }
 
     #[test]

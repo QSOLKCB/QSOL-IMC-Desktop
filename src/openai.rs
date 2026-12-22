@@ -30,10 +30,9 @@ impl OpenAiConfig {
         if model.chars().count() > MAX_MODEL_CHARS {
             return Err(OpenAiConfigError::ModelTooLong);
         }
-        if !model
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.'))
-        {
+        if !model.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.')
+        }) {
             return Err(OpenAiConfigError::InvalidModel);
         }
 
@@ -111,7 +110,10 @@ mod tests {
     fn no_arbitrary_endpoint_is_part_of_the_configuration() {
         let config = OpenAiConfig::new(handle("cred:openai.default"), "gpt-5.6-sol");
         match config {
-            Ok(config) => assert_eq!(config.responses_url(), "https://api.openai.com/v1/responses"),
+            Ok(config) => assert_eq!(
+                config.responses_url(),
+                "https://api.openai.com/v1/responses"
+            ),
             Err(error) => panic!("unexpected OpenAI config error: {error}"),
         }
     }

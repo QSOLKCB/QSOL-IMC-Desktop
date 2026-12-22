@@ -363,7 +363,9 @@ mod tests {
     }
 
     fn one_pixel_png() -> Vec<u8> {
-        hex_bytes("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c6360000200000500017a5eab3f0000000049454e44ae426082")
+        hex_bytes(
+            "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c6360000200000500017a5eab3f0000000049454e44ae426082",
+        )
     }
 
     fn hex_bytes(hex: &str) -> Vec<u8> {
@@ -401,14 +403,20 @@ mod tests {
     fn truncated_png_is_rejected() {
         let mut bytes = one_pixel_png();
         bytes.truncate(40);
-        assert!(matches!(validate_png(&bytes), Err(DesktopError::InvalidPng)));
+        assert!(matches!(
+            validate_png(&bytes),
+            Err(DesktopError::InvalidPng)
+        ));
     }
 
     #[test]
     fn png_with_corrupt_crc_is_rejected() {
         let mut bytes = one_pixel_png();
         bytes[29] ^= 1;
-        assert!(matches!(validate_png(&bytes), Err(DesktopError::InvalidPng)));
+        assert!(matches!(
+            validate_png(&bytes),
+            Err(DesktopError::InvalidPng)
+        ));
     }
 
     #[test]
@@ -457,10 +465,7 @@ mod tests {
 
     #[test]
     fn bounded_reader_uses_verified_file_size_without_reallocation_growth() {
-        let fixture = env::temp_dir().join(format!(
-            "qsol-desktop-png-{}.png",
-            std::process::id()
-        ));
+        let fixture = env::temp_dir().join(format!("qsol-desktop-png-{}.png", std::process::id()));
         let bytes = one_pixel_png();
         if fs::write(&fixture, &bytes).is_err() {
             panic!("failed to create PNG fixture");

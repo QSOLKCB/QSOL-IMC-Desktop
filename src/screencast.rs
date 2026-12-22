@@ -51,9 +51,7 @@ impl ObservationBounds {
             .args()
             .get("max_duration_ms")
             .and_then(Value::as_u64)
-            .filter(|value| {
-                (MIN_OBSERVE_DURATION_MS..=MAX_OBSERVE_DURATION_MS).contains(value)
-            })
+            .filter(|value| (MIN_OBSERVE_DURATION_MS..=MAX_OBSERVE_DURATION_MS).contains(value))
             .ok_or(ScreencastError::InvalidAction)?;
 
         Ok(Self {
@@ -287,8 +285,8 @@ fn observe_pipewire(
 ) -> Result<ScreencastEvidence, ScreencastError> {
     pw::init();
 
-    let mainloop = pw::main_loop::MainLoopRc::new(None)
-        .map_err(|_| ScreencastError::PipeWireFailed)?;
+    let mainloop =
+        pw::main_loop::MainLoopRc::new(None).map_err(|_| ScreencastError::PipeWireFailed)?;
     let context = pw::context::ContextRc::new(&mainloop, None)
         .map_err(|_| ScreencastError::PipeWireFailed)?;
     let core = context
@@ -396,7 +394,8 @@ fn observe_pipewire(
                 let offset = match usize::try_from(data.chunk().offset()) {
                     Ok(value) => value,
                     Err(_) => {
-                        process_state.borrow_mut().error = Some(ScreencastError::FrameBoundsExceeded);
+                        process_state.borrow_mut().error =
+                            Some(ScreencastError::FrameBoundsExceeded);
                         process_loop.quit();
                         return;
                     }
@@ -404,7 +403,8 @@ fn observe_pipewire(
                 let size = match usize::try_from(data.chunk().size()) {
                     Ok(value) => value,
                     Err(_) => {
-                        process_state.borrow_mut().error = Some(ScreencastError::FrameBoundsExceeded);
+                        process_state.borrow_mut().error =
+                            Some(ScreencastError::FrameBoundsExceeded);
                         process_loop.quit();
                         return;
                     }
@@ -519,7 +519,7 @@ fn observe_pipewire(
     )
     .map_err(|_| ScreencastError::PipeWireFailed)?;
     let values = serialized.0.into_inner();
-    let pod = spa::pod::Pod::from_bytes(&values).map_err(|_| ScreencastError::PipeWireFailed)?;
+    let pod = spa::pod::Pod::from_bytes(&values).ok_or(ScreencastError::PipeWireFailed)?;
     let mut params = [pod];
 
     stream
@@ -612,7 +612,7 @@ mod tests {
 
     use serde_json::json;
 
-    use crate::contracts::{ProposedAction, PROPOSAL_SCHEMA_VERSION};
+    use crate::contracts::{PROPOSAL_SCHEMA_VERSION, ProposedAction};
 
     use super::*;
 
@@ -685,7 +685,7 @@ mod tests {
         assert!(right.record_frame_digest(a.as_ref(), 7));
         let left_hash = std::mem::take(&mut left.frame_chain).finalize();
         let right_hash = std::mem::take(&mut right.frame_chain).finalize();
-        assert_ne!(left_hash.as_ref(), right_hash.as_ref());
+        assert_ne!(left_hash, right_hash);
     }
 
     #[test]

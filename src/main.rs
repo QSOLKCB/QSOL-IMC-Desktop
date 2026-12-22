@@ -12,7 +12,11 @@ use zeroize::Zeroize;
 const MAX_OBS_PASSWORD_BYTES: usize = 4096;
 
 #[derive(Parser)]
-#[command(name = "qsol-chatgpt", version, about = "QSOL-IMC Desktop capability broker")]
+#[command(
+    name = "qsol-chatgpt",
+    version,
+    about = "QSOL-IMC Desktop capability broker"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
@@ -41,7 +45,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         Commands::Tui => tui::run()?,
         Commands::Policy { action } => {
             let action = parse_action(&action)?;
-            println!("{}", serde_json::to_string_pretty(&policy::evaluate(&action))?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&policy::evaluate(&action))?
+            );
         }
         Commands::Run {
             action,
@@ -91,7 +98,9 @@ fn obs_runtime_config(
     let mut secrets = SecretStore::default();
     if password_stdin {
         let Some(handle) = credential_handle.as_ref() else {
-            return Err("OBS password use requires the action to bind one credential handle".into());
+            return Err(
+                "OBS password use requires the action to bind one credential handle".into(),
+            );
         };
         let password = read_obs_password_stdin()?;
         secrets.insert(handle.clone(), SecretValue::new(password));

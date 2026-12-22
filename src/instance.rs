@@ -58,7 +58,9 @@ pub enum InstanceError {
     UnexpectedRuntimeDirectory,
     #[error("runtime directory ownership or permissions are unsafe")]
     UnsafeRuntimeDirectory,
-    #[error("another authority-bearing QSOL-IMC Desktop instance is already running, or a stale fail-closed lock remains")]
+    #[error(
+        "another authority-bearing QSOL-IMC Desktop instance is already running, or a stale fail-closed lock remains"
+    )]
     AlreadyRunning,
     #[error("failed to create the authority-instance lock")]
     LockCreateFailed,
@@ -82,8 +84,8 @@ pub(crate) fn validated_runtime_directory() -> Result<PathBuf, InstanceError> {
 }
 
 fn current_uid() -> Result<u32, InstanceError> {
-    let status = fs::read_to_string("/proc/self/status")
-        .map_err(|_| InstanceError::UserIdUnavailable)?;
+    let status =
+        fs::read_to_string("/proc/self/status").map_err(|_| InstanceError::UserIdUnavailable)?;
     let uid_line = status
         .lines()
         .find(|line| line.starts_with("Uid:"))
@@ -112,10 +114,7 @@ mod tests {
     use super::*;
 
     fn test_dir(label: &str) -> PathBuf {
-        env::temp_dir().join(format!(
-            "qsol-chatgpt-{label}-{}",
-            std::process::id()
-        ))
+        env::temp_dir().join(format!("qsol-chatgpt-{label}-{}", std::process::id()))
     }
 
     #[test]

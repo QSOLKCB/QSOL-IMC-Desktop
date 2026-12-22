@@ -141,7 +141,7 @@ mod tests {
 
     use serde_json::json;
 
-    use crate::contracts::{ProposedAction, PROPOSAL_SCHEMA_VERSION};
+    use crate::contracts::{PROPOSAL_SCHEMA_VERSION, ProposedAction};
 
     use super::*;
 
