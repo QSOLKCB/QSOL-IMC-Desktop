@@ -256,6 +256,8 @@ mod tests {
 
     #[test]
     fn obs_authentication_matches_protocol_vector() {
+        // Public inputs from obs-websocket's "Creating an authentication string".
+        // Expected bytes independently calculated with Python hashlib and OpenSSL.
         let response = authentication_response(
             "supersecretpassword",
             "lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=",
@@ -263,7 +265,7 @@ mod tests {
         );
         assert_eq!(
             response.as_str(),
-            "Dj6cLS+jrNA0HpCArRg0Z/Fc+YHdt2FQfAvgD1mip6Y="
+            "1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4="
         );
     }
 

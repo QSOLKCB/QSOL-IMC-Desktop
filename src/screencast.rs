@@ -359,7 +359,9 @@ fn observe_pipewire(
                 framerate_num: framerate.num,
                 framerate_denom: framerate.denom,
             };
-            if let Err(error) = format_state.borrow_mut().set_format(negotiated) {
+            // Release the RefCell borrow before reporting a rejected format.
+            let result = format_state.borrow_mut().set_format(negotiated);
+            if let Err(error) = result {
                 format_state.borrow_mut().error = Some(error);
                 format_loop.quit();
             }
