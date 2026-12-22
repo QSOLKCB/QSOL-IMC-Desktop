@@ -9,7 +9,7 @@ const MAX_OBSERVE_DURATION_MS: u64 = 30_000;
 const MIN_OBSERVE_FRAMES: u64 = 1;
 const MAX_OBSERVE_FRAMES: u64 = 300;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Disposition {
     Allow,
@@ -234,6 +234,17 @@ fn shell_policy(action: &Action) -> PolicyDecision {
                 "recursive forced removal of / is forbidden",
             );
         }
+    }
+
+    if action.args().len() != 1
+        || !action.credential_handles().is_empty()
+        || strings.iter().any(|s| s.contains('\0'))
+        || crate::executor::program(&strings).is_none()
+    {
+        return deny(
+            "worker_not_allowed",
+            "only approved isolated worker forms are available",
+        );
     }
 
     PolicyDecision {

@@ -7,7 +7,8 @@ pub const OBS_RECEIPT_SCHEMA_VERSION: &str = "qsol-chatgpt-receipt/3";
 pub const DESKTOP_RECEIPT_SCHEMA_VERSION: &str = "qsol-chatgpt-receipt/4";
 pub const SCREENCAST_RECEIPT_SCHEMA_VERSION: &str = "qsol-chatgpt-receipt/5";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ExecutionEvidence {
     pub exit_code: Option<i32>,
     pub stdout_sha256: String,
@@ -90,7 +91,7 @@ pub enum ObsObservation {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ReceiptStatus {
     Denied,

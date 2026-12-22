@@ -3,8 +3,8 @@
 # QSOL-IMC Desktop
 
 A Linux workstation for human-directed AI, built for **Ubuntu 26.04 LTS, GNOME and Wayland**.
-The Rust runtime checks proposed actions against local policy. A separate GTK4 lab lets
-you explore when work can be reused without exposing stale information.
+The Rust runtime checks proposed actions against local policy. The GTK4 interface
+provides a live stop control alongside two offline experiments.
 
 [Roadmap](ROADMAP.md) · [Convergence lab](docs/QID-000.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat model](docs/THREAT_MODEL.md) · [Contributing](CONTRIBUTING.md)
 
@@ -13,6 +13,22 @@ you explore when work can be reused without exposing stale information.
 > Approval for a specific action never implies general control of the desktop.
 
 Independent QSOL-IMC project. No affiliation with or endorsement by OpenAI.
+
+## QID-001 — The Authority
+
+Live approvals now expire and can be consumed once. The runtime records each
+dispatch in a private, hash-linked journal. **Simulation remains the default.**
+The [authority guide](docs/QID-001.md) covers expiry, audit retention, limits
+and changes for library callers.
+
+| To do this | Use |
+|---|---|
+| Stop live work | GTK4 **Authority → Revoke live authority**, TUI **x**, or `qsol-chatgpt revoke` |
+| Clear the stop after the runtime exits | `qsol-chatgpt resume` |
+| Verify a saved session offline | `qsol-chatgpt verify JOURNAL --head DIGEST` |
+
+Stop blocks new work and requests cancellation. It cannot undo an OBS command
+already sent. **Observer → Revoke simulated access** affects only the lab.
 
 ## Try the GTK4 desktop lab
 
@@ -32,8 +48,8 @@ sudo apt install python3-gi gir1.2-gtk-4.0
 3. Revoke simulated access. The preview clears and the controls lock until a new simulation starts.
 4. Open **Replay** to check 1,000 synthetic observations and compare fresh and cached processing.
 
-The GUI has no connection to a live executor. Its controls only affect the simulation.
-The Ratatui console's `x` key also changes local display state only. Neither stops a running CLI process.
+The separate **Authority** tab can stop the Rust runtime. It cannot start
+a live action, issue a grant or resume execution.
 
 ## Run the lab without a display
 
@@ -61,16 +77,16 @@ screen processing require separate measurement. See the [experiment and integrat
 
 | Interface | Current boundary |
 |---|---|
-| [GTK4 lab](lab/desktop.py) | Synthetic observation, privacy changes, replay and benchmarking |
+| [GTK4 lab](lab/desktop.py) | Offline experiments and a separate live stop control |
 | [Rust CLI](src/main.rs) | Policy inspection, simulation and explicitly requested execution |
-| [Ratatui](src/tui.rs) | Read-only overview of capabilities and simulated revocation |
+| [Ratatui](src/tui.rs) | Capability overview and live revocation |
 | [Desktop capture](docs/SCREENCAST_PIPEWIRE.md) | User-mediated XDG Screenshot and bounded ScreenCast with PipeWire |
 | [OBS](src/obs/) | Typed loopback requests for inspection, scene changes, recording and stream stop. Broadcast start is denied |
 | [OpenAI](docs/OPENAI_ONLY.md) | Fixed API origin and credential-handle contracts. Live credentials and model requests remain disabled |
 
 Keyboard and mouse injection, microphone access, autonomous loops, a live chat client
-and full process containment are future work. **Do not run untrusted commands with
-`--execute`.** Shell time, output and network controls remain open in Phase 1.
+and general-purpose process execution remain future work. The narrow worker
+allowlist does not extend to interpreters, arbitrary commands or build tools.
 
 ## Build the Rust runtime
 
@@ -78,11 +94,12 @@ The crate declares Rust 1.87 or newer. Use a current stable toolchain with
 Clippy and rustfmt, a C build toolchain and Ubuntu's PipeWire development headers.
 
 ```bash
-sudo apt install build-essential pkg-config libclang-dev libpipewire-0.3-dev
+sudo apt install build-essential pkg-config libclang-dev libpipewire-0.3-dev bubblewrap
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-targets --all-features
-cargo run -- tui
+cargo build
+./target/debug/qsol-chatgpt tui
 ```
 
 Run a simulation first. The approval binds the exact frame and time limits.
@@ -121,6 +138,31 @@ portal paths, PipeWire descriptors and node IDs. Desktop images stay local.
 The experiment never suppresses frames in this live audit chain.
 
 </details>
+
+## Exercise a bounded worker
+
+The live default is `observe-only`. Use `developer` for a worker, `media` for
+typed OBS actions, or `custom` with repeated `--permit KIND` entries. Profiles
+never override a base policy denial. The following command explicitly runs
+an isolated `printf` on a host with working Bubblewrap namespaces.
+
+```bash
+./target/debug/qsol-chatgpt run \
+  '{"schema_version":"qsol-chatgpt-proposal/1","kind":"shell.exec","args":{"argv":["printf","hello"]}}' \
+  --profile developer --approve --execute
+```
+
+Check the JSON receipt on stdout. A completed run reports five output bytes
+and a digest. The journal path and final head appear on stderr. Keep the head
+separately. The journal lives in the login runtime directory and may disappear
+at logout. Verification reads the journal without launching the worker again.
+
+```bash
+./target/debug/qsol-chatgpt verify "$JOURNAL" --head "$HEAD_DIGEST"
+```
+
+Set `JOURNAL` and `HEAD_DIGEST` to the two printed values. If the system blocks
+namespace setup, the operation fails. There is no direct execution fallback.
 
 ## Compatibility and trust
 

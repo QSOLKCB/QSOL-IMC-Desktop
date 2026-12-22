@@ -2,7 +2,8 @@ use std::error::Error;
 use std::io::{self, IsTerminal, Read};
 
 use clap::{Parser, Subcommand};
-use qsol_chatgpt::contracts::{Action, Approval, ProposedAction};
+use qsol_chatgpt::authority::{self, Profile, Scope};
+use qsol_chatgpt::contracts::{Action, Approval};
 use qsol_chatgpt::obs::ObsConnectionConfig;
 use qsol_chatgpt::policy::Disposition;
 use qsol_chatgpt::secrets::{SecretStore, SecretValue};
@@ -25,6 +26,16 @@ struct Cli {
 #[derive(Subcommand)]
 enum Commands {
     Tui,
+    /// Latch a stop request across all live operations for this login.
+    Revoke,
+    /// Clear the stop only when no authority lease is active.
+    Resume,
+    /// Verify an audit journal against a separately recorded checkpoint.
+    Verify {
+        journal: std::path::PathBuf,
+        #[arg(long)]
+        head: String,
+    },
     Policy {
         action: String,
     },
@@ -36,6 +47,10 @@ enum Commands {
         execute: bool,
         #[arg(long)]
         obs_password_stdin: bool,
+        #[arg(long, value_enum, requires = "execute")]
+        profile: Option<Profile>,
+        #[arg(long, requires = "profile")]
+        permit: Vec<String>,
     },
 }
 
@@ -43,6 +58,19 @@ fn main() -> Result<(), Box<dyn Error>> {
     let cli = Cli::parse();
     match cli.command.unwrap_or(Commands::Tui) {
         Commands::Tui => tui::run()?,
+        Commands::Revoke => {
+            authority::revoke_all()?;
+            println!("Revocation latched");
+        }
+        Commands::Resume => {
+            authority::resume()?;
+            println!("Stop cleared. New actions require fresh approval.");
+        }
+        Commands::Verify { journal, head } => {
+            let file = std::fs::File::open(journal)?;
+            let count = qsol_chatgpt::audit::verify(file, &head)?;
+            println!("Verified {count} action/receipt pairs");
+        }
         Commands::Policy { action } => {
             let action = parse_action(&action)?;
             println!(
@@ -55,19 +83,38 @@ fn main() -> Result<(), Box<dyn Error>> {
             approve,
             execute,
             obs_password_stdin,
+            profile,
+            permit,
         } => {
             let action = parse_action(&action)?;
-            let approval = approve.then(|| Approval::allow_once(&action, "local-human"));
             let decision = policy::evaluate(&action);
-            let runtime = if !execute || decision.disposition == Disposition::Deny {
-                Runtime::simulated()
-            } else if needs_obs_runtime(&action, execute) {
-                let (config, secrets) = obs_runtime_config(&action, obs_password_stdin)?;
-                Runtime::effectful_with_obs(config, secrets)?
+            let receipt = if execute {
+                let scope = Scope::new(profile.unwrap_or_default(), permit)?;
+                let admitted = scope.permits(&action)
+                    && decision.disposition != Disposition::Deny
+                    && !authority::is_revoked()?;
+                let obs = if admitted && needs_obs_runtime(&action, true) {
+                    Some(obs_runtime_config(&action, obs_password_stdin)?)
+                } else {
+                    None
+                };
+                let runtime = Runtime::with_scope(scope, obs)?;
+                let grant =
+                    if admitted && approve && decision.disposition == Disposition::ApprovalRequired
+                    {
+                        Some(runtime.approve(&action, std::time::Duration::from_secs(30))?)
+                    } else {
+                        None
+                    };
+                let receipt = runtime.run_granted(&action, grant.as_ref())?;
+                if let Some((path, head)) = runtime.checkpoint() {
+                    eprintln!("journal={} head={head}", path.display());
+                }
+                receipt
             } else {
-                Runtime::effectful()?
+                let approval = approve.then(|| Approval::allow_once(&action, "local-human"));
+                Runtime::simulated().run(&action, approval.as_ref())?
             };
-            let receipt = runtime.run(&action, approval.as_ref())?;
             println!("{}", serde_json::to_string_pretty(&receipt)?);
         }
     }
@@ -75,8 +122,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 
 fn parse_action(json: &str) -> Result<Action, Box<dyn Error>> {
-    let proposal: ProposedAction = serde_json::from_str(json)?;
-    Ok(proposal.normalize()?)
+    Ok(qsol_chatgpt::input::parse(json)?)
 }
 
 fn needs_obs_runtime(action: &Action, execute: bool) -> bool {

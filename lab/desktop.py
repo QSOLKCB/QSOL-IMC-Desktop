@@ -1,4 +1,4 @@
-"""Native GTK4 front end for QID-000. No access to the Rust runtime."""
+"""Synthetic lab and separate stop-only control for QID-001."""
 
 import sys
 
@@ -11,6 +11,7 @@ except (ImportError, ValueError):
 
 from replay import benchmark, verified_replay, workload
 from session import Session
+from stop import request_stop
 
 
 def column(spacing=12):
@@ -32,6 +33,7 @@ class Desktop(Gtk.ApplicationWindow):
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.stack.add_titled(self.observer_page(), "observer", "Observer")
         self.stack.add_titled(self.replay_page(), "replay", "Replay")
+        self.stack.add_titled(self.authority_page(), "authority", "Authority")
         header = Gtk.HeaderBar()
         header.set_title_widget(Gtk.StackSwitcher(stack=self.stack))
         self.set_titlebar(header)
@@ -39,15 +41,39 @@ class Desktop(Gtk.ApplicationWindow):
         content = column(18)
         for side in ("top", "bottom", "start", "end"):
             getattr(content, "set_margin_" + side)(24)
-        content.append(label("QSOL-IMC DESKTOP    /    QID-000    ·    OFFLINE LAB", "dim-label"))
+        content.append(label("QSOL-IMC DESKTOP    /    QID-001    ·    THE AUTHORITY", "dim-label"))
         content.append(self.stack)
         content.append(Gtk.Separator())
-        content.append(label("Synthetic data only. No desktop capture, input or model connection.",
+        content.append(label("Observer and Replay use synthetic data. Authority sends a real stop request.",
                              "dim-label"))
         scroll = Gtk.ScrolledWindow()
         scroll.set_child(content)
         self.set_child(scroll)
         self.refresh(None, "repeat")
+
+    def authority_page(self):
+        page = column()
+        page.append(label("Stop live activity", "title-1"))
+        page.append(label("This control affects the Rust runtime for your Linux login. "
+                          "It cancels active work and blocks new actions. It cannot undo "
+                          "an action that has already reached another application."))
+        self.stop_button = Gtk.Button(label="Revoke live authority", halign=Gtk.Align.START)
+        self.stop_button.add_css_class("destructive-action")
+        self.stop_button.connect("clicked", self.revoke_live)
+        page.append(self.stop_button)
+        self.stop_status = label("No request sent from this window.")
+        page.append(self.stop_status)
+        page.append(label("After the worker exits, use qsol-chatgpt resume in a terminal. "
+                          "Starting a new simulation cannot restore live authority.", "dim-label"))
+        return page
+
+    def revoke_live(self, _button):
+        try:
+            request_stop()
+        except OSError:
+            self.stop_status.set_text("Stop request failed. Check your Linux login session.")
+        else:
+            self.stop_status.set_text("Stop requested. Check the CLI receipt for the outcome.")
 
     def observer_page(self):
         page = column()

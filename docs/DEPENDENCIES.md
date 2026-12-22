@@ -78,3 +78,16 @@ PyGObject are LGPL libraries used through their installed public interfaces.
 No library code is vendored or linked into the Apache-2.0 Rust core.
 [Binding installation](https://pygobject.gnome.org/getting_started.html) ·
 [GTK licensing](https://docs.gtk.org/gtk4/) · [PyGObject](https://pygobject.gnome.org/)
+
+## QID-001
+
+- [RustCrypto hmac 0.12.1](https://docs.rs/crate/hmac/0.12.1/source/Cargo.toml.orig)
+  (MIT or Apache-2.0) provides HMAC generation and tag verification with the
+  existing SHA-256 implementation. The standard library has no HMAC primitive.
+- Existing Tokio gains time and macros for cancellable portal waits. The
+  [macro crate](https://docs.rs/crate/tokio-macros/latest/source/Cargo.toml.orig)
+  uses MIT terms.
+- [Bubblewrap](https://github.com/containers/bubblewrap) is a separately
+  installed LGPL system executable used only by live workers. It supplies
+  [namespace isolation and parent-death handling](https://manpages.debian.org/testing/bubblewrap/bwrap.1.en.html)
+  without unsafe system calls in this crate. No helper binary is vendored.
